@@ -1,0 +1,224 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+from django.templatetags.static import static
+from django.urls import reverse
+
+
+def media_or_static(upload, asset):
+    if upload:
+        return upload.url
+    return static(asset) if asset else ""
+
+
+class Genre(models.Model):
+    title = models.CharField("Название", max_length=60, unique=True)
+    slug = models.SlugField(unique=True)
+    description = models.TextField("Описание", blank=True)
+    cover_asset = models.CharField(max_length=255, blank=True)
+    featured = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("title",)
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def name(self):
+        return self.title
+
+    @property
+    def cover_url(self):
+        return media_or_static(None, self.cover_asset)
+
+
+class Studio(models.Model):
+    name = models.CharField("Название студии", max_length=100, unique=True)
+
+    class Meta:
+        ordering = ("name",)
+
+    def __str__(self):
+        return self.name
+
+
+class Anime(models.Model):
+    class Kind(models.TextChoices):
+        TV = "tv", "ТВ-сериал"
+        MOVIE = "movie", "Фильм"
+        OVA = "ova", "OVA"
+        ONA = "ona", "ONA"
+        SPECIAL = "special", "Спешл"
+
+    class Status(models.TextChoices):
+        AIRING = "airing", "Онгоинг"
+        FINISHED = "finished", "Завершён"
+        ANNOUNCED = "announced", "Анонс"
+
+    class Translation(models.TextChoices):
+        BOTH = "both", "Дубляж и субтитры"
+        DUB = "dub", "Дубляж"
+        SUB = "sub", "Субтитры"
+
+    title = models.CharField("Название", max_length=200)
+    original_title = models.CharField("Оригинальное название", max_length=200, blank=True)
+    slug = models.SlugField(unique=True)
+    description = models.TextField("Описание")
+    teaser = models.CharField(max_length=280, blank=True)
+    year = models.PositiveSmallIntegerField(validators=[MinValueValidator(1900), MaxValueValidator(2100)], db_index=True)
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.TV, db_index=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.FINISHED, db_index=True)
+    translation = models.CharField(max_length=6, choices=Translation.choices, default=Translation.BOTH)
+    rating = models.DecimalField(max_digits=4, decimal_places=2, validators=[MinValueValidator(0), MaxValueValidator(10)], db_index=True)
+    rating_count = models.PositiveIntegerField(default=0)
+    popularity_rank = models.PositiveIntegerField(null=True, blank=True, db_index=True)
+    age_rating = models.CharField(max_length=8, default="16+")
+    episodes_count = models.PositiveSmallIntegerField(default=0)
+    episode_runtime = models.PositiveSmallIntegerField(default=0, help_text="Типичный хронометраж в минутах")
+    director = models.CharField(max_length=100, blank=True)
+    original_author = models.CharField(max_length=100, blank=True)
+    composer = models.CharField(max_length=150, blank=True)
+    release_period = models.CharField(max_length=120, blank=True)
+    license_name = models.CharField(max_length=150, blank=True)
+    studio = models.ForeignKey(Studio, on_delete=models.PROTECT, related_name="anime", null=True, blank=True)
+    genres = models.ManyToManyField(Genre, related_name="anime", blank=True)
+    poster = models.ImageField(upload_to="posters/", blank=True)
+    backdrop = models.ImageField(upload_to="backdrops/", blank=True)
+    poster_asset = models.CharField(max_length=255, blank=True)
+    backdrop_asset = models.CharField(max_length=255, blank=True)
+    home_popular = models.PositiveSmallIntegerField(null=True, blank=True, unique=True)
+    home_recent = models.PositiveSmallIntegerField(null=True, blank=True, unique=True)
+    home_featured = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ("-rating", "title", "pk")
+        constraints = [
+            models.CheckConstraint(condition=models.Q(rating__gte=0, rating__lte=10), name="anime_rating_range"),
+            models.CheckConstraint(condition=models.Q(year__gte=1900, year__lte=2100), name="anime_year_range"),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("anime:detail", kwargs={"slug": self.slug})
+
+    @property
+    def watch_url(self):
+        return reverse("player:start", kwargs={"slug": self.slug})
+
+    @property
+    def translation_label(self):
+        return self.get_translation_display()
+
+    @property
+    def poster_url(self):
+        return media_or_static(self.poster, self.poster_asset)
+
+    @property
+    def backdrop_url(self):
+        return media_or_static(self.backdrop, self.backdrop_asset) or self.poster_url
+
+
+class Character(models.Model):
+    anime = models.ForeignKey(Anime, on_delete=models.CASCADE, related_name="characters")
+    name = models.CharField(max_length=100)
+    voice_actor = models.CharField(max_length=100, blank=True)
+    role = models.CharField(max_length=40, blank=True)
+    portrait_asset = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ("pk",)
+        constraints = [models.UniqueConstraint(fields=("anime", "name"), name="unique_anime_character")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def portrait_url(self):
+        return media_or_static(None, self.portrait_asset)
+
+
+class Season(models.Model):
+    anime = models.ForeignKey(Anime, on_delete=models.CASCADE, related_name="seasons")
+    number = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField(max_length=100, blank=True)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("number",)
+        constraints = [
+            models.UniqueConstraint(fields=("anime", "number"), name="unique_anime_season"),
+            models.CheckConstraint(condition=models.Q(number__gte=1), name="season_positive_number"),
+        ]
+
+    def __str__(self):
+        return self.title or f"{self.anime} · Сезон {self.number}"
+
+
+class Episode(models.Model):
+    season = models.ForeignKey(Season, on_delete=models.CASCADE, related_name="episodes")
+    number = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    duration = models.PositiveIntegerField(default=0, help_text="Длительность в секундах")
+    intro_end = models.PositiveIntegerField(default=0, help_text="Конец опенинга в секундах")
+    outro_start = models.PositiveIntegerField(default=0, help_text="Начало эндинга в секундах")
+    video = models.FileField(upload_to="episodes/", blank=True)
+    video_asset = models.CharField(max_length=255, blank=True)
+    thumbnail = models.ImageField(upload_to="episode-thumbnails/", blank=True)
+    thumbnail_asset = models.CharField(max_length=255, blank=True)
+    released_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("number",)
+        constraints = [
+            models.UniqueConstraint(fields=("season", "number"), name="unique_season_episode"),
+            models.CheckConstraint(condition=models.Q(number__gte=1), name="episode_positive_number"),
+        ]
+
+    def __str__(self):
+        return f"{self.season} · {self.number}. {self.title}"
+
+    @property
+    def video_source(self):
+        return media_or_static(self.video, self.video_asset)
+
+    @property
+    def thumbnail_url(self):
+        return media_or_static(self.thumbnail, self.thumbnail_asset) or self.season.anime.backdrop_url
+
+    @property
+    def duration_display(self):
+        minutes, seconds = divmod(self.duration, 60)
+        return f"{minutes:02d}:{seconds:02d}"
+
+    @property
+    def director(self):
+        return self.season.anime.director
+
+    @property
+    def rating(self):
+        return self.season.anime.rating
+
+    def get_absolute_url(self):
+        return reverse("player:watch", kwargs={
+            "slug": self.season.anime.slug,
+            "season": self.season.number,
+            "episode": self.number,
+        })
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorites")
+    anime = models.ForeignKey(Anime, on_delete=models.CASCADE, related_name="favorites")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("user", "anime"), name="unique_user_favorite"),
+        ]
+        indexes = [models.Index(fields=("user", "-created_at"))]

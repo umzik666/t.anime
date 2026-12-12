@@ -1,0 +1,153 @@
+import io
+
+from PIL import Image, ImageOps
+from django import forms
+from django.contrib.auth import password_validation
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm, UserCreationForm
+from django.core.files.uploadedfile import SimpleUploadedFile
+
+from .models import Profile, User, UserSettings, validate_avatar
+
+
+class RegisterForm(UserCreationForm):
+    terms = forms.BooleanField(label="Я согласен с условиями и политикой конфиденциальности")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ["username", "email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Имя пользователя"
+        self.fields["username"].widget.attrs["placeholder"] = "Например, Tanjiro_99"
+        self.fields["email"].widget.attrs["placeholder"] = "name@example.com"
+        self.fields["password1"].widget.attrs["placeholder"] = "Минимум 8 символов"
+        self.fields["password2"].widget.attrs["placeholder"] = "Повторите пароль"
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Этот адрес уже используется.")
+        return email
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if User.objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Это имя уже занято.")
+        return username
+
+
+class LoginForm(forms.Form):
+    identifier = forms.CharField(
+        label="Email или телефон", max_length=254, widget=forms.TextInput(attrs={
+            "placeholder": "name@example.com", "autocomplete": "username",
+        }),
+    )
+    password = forms.CharField(label="Пароль", max_length=128, strip=False, widget=forms.PasswordInput(attrs={
+        "placeholder": "••••••••", "autocomplete": "current-password",
+    }))
+    remember = forms.BooleanField(label="Запомнить меня", required=False)
+
+
+class EmailForm(forms.Form):
+    email = forms.EmailField(label="Электронная почта", widget=forms.EmailInput(attrs={
+        "placeholder": "name@example.com", "autocomplete": "email",
+    }))
+
+
+class CodeForm(forms.Form):
+    code = forms.RegexField(
+        r"^[0-9]{6}$", label="Шестизначный код", min_length=6, max_length=6,
+        error_messages={"invalid": "Введите шесть цифр."},
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
+    )
+
+
+class ConfirmPasswordForm(forms.Form):
+    password = forms.CharField(label="Подтвердите пароль", max_length=128, strip=False, widget=forms.PasswordInput(
+        attrs={"autocomplete": "current-password"}
+    ))
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("Неверный пароль.")
+        return password
+
+
+class ChangeEmailForm(ConfirmPasswordForm):
+    email = forms.EmailField(label="Новая электронная почта")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Этот адрес уже используется.")
+        return email
+
+
+class AccountPasswordChangeForm(PasswordChangeForm):
+    old_password = forms.CharField(label="Текущий пароль", max_length=128, strip=False, widget=forms.PasswordInput(
+        attrs={"autocomplete": "current-password"}
+    ))
+
+
+class AccountSetPasswordForm(SetPasswordForm):
+    def clean_new_password1(self):
+        password = self.cleaned_data["new_password1"]
+        password_validation.validate_password(password, self.user)
+        return password
+
+
+class ProfileForm(forms.ModelForm):
+    phone = User._meta.get_field("phone").formfield(required=False)
+
+    class Meta:
+        model = Profile
+        fields = ["display_name", "bio", "country", "avatar", "public", "favorite_genres"]
+        widgets = {
+            "bio": forms.Textarea(attrs={"rows": 5}),
+            "avatar": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        }
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.initial["phone"] = user.phone
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        if phone and User.objects.exclude(pk=self.user.pk).filter(phone=phone).exists():
+            raise forms.ValidationError("Этот телефон уже используется.")
+        return phone
+
+    def clean_avatar(self):
+        uploaded = self.files.get("avatar")
+        if not uploaded or not self.cleaned_data.get("avatar"):
+            return self.cleaned_data["avatar"]
+        validate_avatar(uploaded)
+        uploaded.seek(0)
+        output = io.BytesIO()
+        try:
+            with Image.open(uploaded) as image:
+                image = ImageOps.exif_transpose(image).convert("RGBA")
+                image.thumbnail((512, 512))
+                image.save(output, format="WEBP", quality=90)
+        except (OSError, SyntaxError) as error:
+            raise forms.ValidationError("Файл не удалось прочитать как изображение.") from error
+        return SimpleUploadedFile("avatar.webp", output.getvalue(), content_type="image/webp")
+
+
+class SettingsForm(forms.ModelForm):
+    class Meta:
+        model = UserSettings
+        fields = ["language", "date_format", "timezone", "autoplay", "resume_playback", "default_speed", "show_spoilers"]
+
+
+class NotificationSettingsForm(forms.ModelForm):
+    class Meta:
+        model = UserSettings
+        fields = ["notify_anime", "notify_reviews", "notify_subscriptions"]
