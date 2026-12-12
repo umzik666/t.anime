@@ -1,0 +1,8 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading"><h1>Написать отзыв</h1><p class="muted">{{ anime.title }}</p></header>
+<form method="post" class="surface account-box stack">
+  {% csrf_token %}{% include "components/account_fields.html" %}
+  <div class="row"><button class="btn primary" type="submit">Опубликовать отзыв</button><a class="btn secondary" href="{{ anime.get_absolute_url }}">Отменить</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading"><h1>Уведомления</h1><p class="muted">Оповещения о новых сериях, ответах на отзывы, подписке и событиях аккаунта.</p></header>
+<div class="row wrap">
+  {% if stats.unread %}<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn primary" type="submit">Отметить всё прочитанным</button></form>{% endif %}
+  <a class="btn secondary" href="{% url 'notifications:settings' %}">Настройки уведомлений</a>
+  {% if stats.total %}<button class="btn danger" type="button" data-open-dialog="notice-clear">Очистить все</button>{% endif %}
+</div>
+<div class="account-stats">
+  {% include "components/account_stat.html" with label="Всего уведомлений" value=stats.total icon="icons/notifications.svg" %}
+  {% include "components/account_stat.html" with label="Непрочитанных" value=stats.unread icon="icons/mail-unread.svg" %}
+  {% include "components/account_stat.html" with label="Важных" value=stats.important icon="icons/warning.svg" %}
+</div>
+<form class="surface account-box account-filter" method="get">
+  <input name="q" aria-label="Поиск уведомлений" placeholder="Поиск по тексту уведомления…" value="{{ q }}">
+  <select name="category" aria-label="Категория">
+    <option value="">Все</option><option value="unread"{% if category == 'unread' %} selected{% endif %}>Непрочитанные</option><option value="important"{% if category == 'important' %} selected{% endif %}>Важные</option>
+    {% for value,label in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="period" aria-label="Период"><option value="">За всё время</option><option value="1"{% if period == '1' %} selected{% endif %}>За сутки</option><option value="7"{% if period == '7' %} selected{% endif %}>За неделю</option><option value="30"{% if period == '30' %} selected{% endif %}>За месяц</option></select>
+  <select name="sort" aria-label="Сортировка"><option value="recent">Сначала новые</option><option value="oldest"{% if sort == 'oldest' %} selected{% endif %}>Сначала старые</option></select>
+  <button class="btn secondary" type="submit">Найти</button>
+</form>
+{% for item in page_obj %}
+  <article class="surface account-box stack{% if not item.read_at %} notice-unread{% endif %}">
+    <div class="row spread">
+      <div class="row"><span class="badge">{{ item.get_category_display }}</span>{% if item.important %}<span class="badge gold">Важное</span>{% endif %}{% if not item.read_at %}<span class="badge">Новое</span>{% endif %}</div>
+      <small class="muted">{{ item.created_at|date:request.user.preferences.date_format }} {{ item.created_at|time:"H:i" }}</small>
+    </div>
+    <h2>{{ item.title }}</h2>
+    <p class="muted">{{ item.body }}</p>
+    <div class="row">
+      {% if item.link or not item.read_at %}<form method="post" action="{% url 'notifications:read' item.pk %}" class="row">{% csrf_token %}{% if item.link %}<button class="btn secondary compact" type="submit" name="open" value="1">Открыть</button>{% endif %}{% if not item.read_at %}<button class="btn text compact" type="submit">Отметить прочитанным</button>{% endif %}</form>{% endif %}
+      <form method="post" action="{% url 'notifications:clear' item.pk %}">{% csrf_token %}<button class="btn text compact" type="submit" aria-label="Удалить уведомление">{% include "components/icon.html" with path="icons/trash.svg" %}</button></form>
+    </div>
+  </article>
+{% empty %}{% include "components/empty_state.html" with heading="Уведомлений нет" text="Новые события появятся в этом разделе." icon_path="icons/notifications-off.svg" %}{% endfor %}
+{% include "components/pagination.html" %}
+{% if stats.total %}
+<dialog class="modal" id="notice-clear" aria-labelledby="notice-clear-title">
+  <h2 id="notice-clear-title">Очистить уведомления?</h2>
+  <div class="row">
+    <form method="post" action="{% url 'notifications:clear_all' %}">{% csrf_token %}<button class="btn danger" type="submit">Очистить</button></form>
+    <form method="dialog"><button class="btn secondary" type="submit">Отмена</button></form>
+  </div>
+</dialog>
+{% endif %}
+{% if form %}
+  {% url 'notifications:index' as cancel_url %}
+  <div class="account-dialog-overlay"><dialog open class="modal account-dialog" data-active-dialog data-close-url="{{ cancel_url }}" aria-labelledby="notice-settings-title">
+    <h2 id="notice-settings-title">Настройки уведомлений</h2>
+    <form method="post" class="stack">
+      {% csrf_token %}{% include "components/account_fields.html" %}
+      <div class="row"><button class="btn primary" type="submit">Сохранить</button><a class="btn secondary" href="{{ cancel_url }}">Отмена</a></div>
+    </form>
+  </dialog></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+@font-face {
+  font-family: "Geologica";
+  src: url("../fonts/geologica.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("../fonts/google-sans-flex.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Comic Relief";
+  src: url("../fonts/comic-relief-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Comic Relief";
+  src: url("../fonts/comic-relief-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+body {
+  font: 500 var(--body-size)/var(--line-height) var(--font-body);
+  background: var(--background-900);
+  color: var(--light-50);
+}
+h1, h2, h3, h4, .btn {
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+h1 { font-size: var(--h1-size); }
+h2 { font-size: var(--h2-size); }
+h3 { font-size: var(--h3-size); }
+h4 { font-size: var(--body-size); }
+small, .small { font-size: var(--small-size); }
+strong { font-weight: 700; }
+::placeholder { color: var(--brand-300); opacity: 1; }

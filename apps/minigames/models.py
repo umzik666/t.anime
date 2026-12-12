@@ -37,10 +37,24 @@ class GameQuestion(models.Model):
         return self.prompt
 
 
+class DuelQueue(models.Model):
+    difficulty = models.CharField(max_length=12, choices=Difficulty, primary_key=True)
+
+
+class GameDuel(models.Model):
+    difficulty = models.CharField(max_length=12, choices=Difficulty)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["difficulty", "started_at", "created_at"])]
+
+
 class GameRun(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
     owner_key = models.CharField(max_length=64, db_index=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.CASCADE)
+    duel = models.ForeignKey(GameDuel, null=True, on_delete=models.CASCADE, related_name="runs")
     difficulty = models.CharField(max_length=12, choices=Difficulty)
     question_ids = models.JSONField(default=list)
     round_number = models.PositiveSmallIntegerField(default=0)
@@ -51,6 +65,7 @@ class GameRun(models.Model):
     answered = models.BooleanField(default=False)
     last_answer = models.SmallIntegerField(null=True)
     completed = models.BooleanField(default=False)
+    abandoned = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
 

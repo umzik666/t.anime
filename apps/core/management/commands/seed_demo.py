@@ -43,12 +43,16 @@ class Command(BaseCommand):
             slug, title, original, year, rating, episode_count, poster, genre_slugs, description = entry
             anime, _ = Anime.objects.update_or_create(slug=slug, defaults={
                 "title": title,
+                "short_title": {"frieren": "Фрирен", "solo-leveling": "Поднятие уровня"}.get(slug, ""),
                 "original_title": original,
                 "year": year,
                 "rating": rating,
                 "rating_count": demo_data.TOP_VOTES.get(slug, 0),
                 "popularity_rank": popularity.get(slug),
                 "description": description,
+                "translation": Anime.Translation.SUB if slug in {
+                    "blue-box", "bocchi", "dandadan", "vinland-saga-2",
+                } else Anime.Translation.BOTH,
                 "episodes_count": episode_count,
                 "kind": Anime.Kind.MOVIE if episode_count == 1 else Anime.Kind.TV,
                 "poster_asset": asset(poster),
@@ -73,6 +77,8 @@ class Command(BaseCommand):
                         "voice_actor": actor, "role": role,
                     })
             self.seed_season(anime)
+            if slug == "demon-slayer":
+                self.seed_extra_seasons(anime)
         self.seed_services(titles)
         if options["profile"]:
             self.seed_profile(options["profile"], titles)
@@ -154,5 +160,14 @@ class Command(BaseCommand):
                 "intro_end": 2,
                 "outro_start": 22,
                 "released_on": release,
+                "video_asset": "media/demo.mp4",
+            })
+
+    def seed_extra_seasons(self, anime):
+        for number in (2, 3, 4):
+            season, _ = Season.objects.get_or_create(anime=anime, number=number)
+            Episode.objects.get_or_create(season=season, number=1, defaults={
+                "title": "Серия 1",
+                "duration": 24,
                 "video_asset": "media/demo.mp4",
             })

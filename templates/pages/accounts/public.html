@@ -1,0 +1,60 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+{% if is_owner %}
+  <div class="surface account-box row spread"><p class="muted">Так ваш профиль видят другие пользователи</p><a class="btn secondary compact" href="{% url 'accounts:profile' %}">Переключить на приватный вид</a></div>
+{% endif %}
+<section class="surface account-profile-header">
+  {% include "components/account_avatar.html" with avatar_profile=owner.profile size="public" %}
+  <div class="account-profile-copy">
+    <h1>{{ owner.profile.name }}</h1>
+    <p class="muted">@{{ owner.username }}</p>
+    {% if owner.profile.bio %}<p class="account-bio">{{ owner.profile.bio }}</p>{% endif %}
+    <p class="muted">{% if owner.profile.show_join_date %}На сайте с {{ owner.date_joined|date:"F Y" }} · {% endif %}{% if owner.profile.public %}Открытый профиль{% else %}Закрытый профиль{% endif %}{% if online %} · Онлайн{% endif %}</p>
+  </div>
+</section>
+<div class="account-stats">
+  {% include "components/account_stat.html" with label="Публичные списки" value=counts.lists icon="icons/layers.svg" %}
+  {% if owner.preferences.show_favorites %}{% include "components/account_stat.html" with label="В избранном" value=counts.favorites icon="icons/bookmark.svg" %}{% endif %}
+  {% if owner.preferences.show_reviews %}{% include "components/account_stat.html" with label="Отзывы" value=counts.reviews icon="icons/chatbubble.svg" %}{% endif %}
+</div>
+<section class="account-section stack">
+  <nav class="row wrap" aria-label="Разделы профиля">
+    {% for option in tabs %}
+      <a class="btn {% if option.key == tab %}primary{% else %}secondary{% endif %}" href="?tab={{ option.key }}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}">{{ option.label }} {{ option.count }}</a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="row">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <label for="public-sort">Сортировка</label>
+    <select id="public-sort" name="sort" data-submit-on-change><option value="recent">По дате обновления</option><option value="title"{% if request.GET.sort == 'title' %} selected{% endif %}>По названию</option></select>
+  </form>
+  {% if tab == 'lists' %}
+    <div class="account-two">
+      {% for anime_list in page_obj %}
+        <a class="surface account-box" href="{% url 'collections:detail' anime_list.pk %}"><h3>{{ anime_list.name }}</h3><p class="muted">{{ anime_list.description }}</p></a>
+      {% empty %}<p class="muted">Публичных списков пока нет.</p>{% endfor %}
+    </div>
+  {% elif tab == 'favorites' %}
+    <div class="anime-grid account-anime-grid">
+      {% for favorite in page_obj %}{% include "components/anime_card.html" with item=favorite.anime %}{% empty %}<p class="muted">Избранное пока пусто.</p>{% endfor %}
+    </div>
+  {% else %}
+    {% for review in page_obj %}{% include "components/account_public_review.html" %}{% empty %}<p class="muted">Отзывов пока нет.</p>{% endfor %}
+  {% endif %}
+  {% include "components/pagination.html" %}
+</section>
+{% if public_history %}
+  <section class="account-section stack">
+    <h2>Недавние просмотры</h2>
+    {% for entry in public_history %}
+      <article class="surface account-box row spread"><a href="{{ entry.episode.get_absolute_url }}">{{ entry.episode.season.anime.card_title }} · Серия {{ entry.episode.number }}</a><span class="muted">{{ entry.updated_at|date:"d.m.Y" }}</span></article>
+    {% endfor %}
+  </section>
+{% endif %}
+{% if reviews and tab != 'reviews' %}
+  <section class="account-section stack">
+    <div class="row spread"><h2>Последние отзывы</h2><a class="btn text compact" href="?tab=reviews">Все отзывы →</a></div>
+    {% for review in reviews %}{% include "components/account_public_review.html" %}{% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

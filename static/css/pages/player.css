@@ -1,0 +1,77 @@
+.watch-page { padding-top: 38px; }
+.watch-back { padding-bottom: 8px; border-bottom: 1px solid var(--background-700); color: var(--brand-200); }
+.watch-back a { width: fit-content; }
+.watch-back a:hover { color: var(--light-50); text-decoration: underline; }
+.watch-layout { display: grid; grid-template-columns: minmax(0, 739fr) minmax(0, 357fr); gap: 24px; margin-top: 40px; align-items: start; }
+.watch-main { display: grid; min-width: 0; gap: 24px; }
+.video-player { position: relative; min-width: 0; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--background-950); }
+.video-player video { width: 100%; height: 100%; object-fit: contain; }
+.video-player:not(.is-ready) :is(.video-panel, .video-big-play) { display: none; }
+.video-player.is-ready:not(.is-playing) video { opacity: .75; }
+.video-player.is-playing .video-big-play { display: none; }
+.video-big-play.btn { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; padding: 0; }
+.video-panel { position: absolute; bottom: 16px; left: 16px; right: 16px; display: grid; gap: 8px; padding: 8px 10px 10px; border-radius: var(--radius); background: rgb(7 2 31 / .88); }
+.video-seek, .video-volume {
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
+  margin: 1px 0;
+  height: 8px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(to right, var(--brand-500) 0 var(--played, 0%), var(--background-700) var(--played, 0%) 100%);
+}
+.video-seek::-webkit-slider-thumb, .video-volume::-webkit-slider-thumb { appearance: none; width: 8px; height: 16px; border: 0; border-radius: 0; background: var(--light-50); }
+.video-seek::-moz-range-thumb, .video-volume::-moz-range-thumb { width: 8px; height: 16px; border: 0; border-radius: 0; background: var(--light-50); }
+.video-volume { flex: 0 1 64px; height: 6px; margin-inline: 4px; --played: 100%; }
+.video-volume::-webkit-slider-thumb { height: 10px; }
+.video-volume::-moz-range-thumb { height: 10px; }
+.video-toolbar { min-width: 0; display: flex; align-items: center; gap: clamp(2px, .65vw, 10px); }
+.video-toolbar-end { display: flex; align-items: center; margin-left: auto; gap: 6px; }
+.video-control { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 32px; border-radius: 8px; padding: 0; }
+.video-control:hover { background: var(--background-700); }
+.video-control:active { background: var(--background-600); }
+.video-control:disabled { opacity: .4; }
+.video-control[aria-pressed="true"] { background: var(--background-700); }
+.video-time, .video-badge { white-space: nowrap; color: var(--brand-200); font-size: var(--small-size); }
+.video-settings .dropdown-menu { top: auto; bottom: calc(100% + 8px); padding: 12px; }
+.video-error { position: absolute; top: 12px; left: 12px; right: 12px; text-align: center; padding: 12px; border-radius: var(--radius); background: var(--background-950); color: var(--light-50); }
+.video-unavailable { display: grid; place-items: center; isolation: isolate; }
+.video-unavailable-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.4); z-index: -1; }
+.video-player:fullscreen { border-radius: 0; width: 100%; height: 100%; }
+.watch-info { display: grid; grid-template-rows: auto auto auto auto 1fr auto; gap: 8px; min-height: 432px; padding: 24px; }
+.watch-info > .row .badge { color: var(--light-50); font-family: var(--font-heading); }
+.watch-meta { display: flex; column-gap: 8px; flex-wrap: wrap; list-style: none; padding: 0; }
+.watch-meta li + li::before { content: "·"; margin-right: 8px; }
+.watch-actions { justify-content: flex-end; flex-wrap: wrap; margin-block: 8px; }
+.watch-actions .icon-button { background: var(--background-700); }
+.watch-actions .icon-button:hover, .watch-actions .icon-button[aria-pressed="true"] { background: var(--background-600); }
+.watch-synopsis { border-top: 1px solid var(--background-700); padding-top: 16px; margin-bottom: 16px; color: var(--light-300); }
+.watch-synopsis h2 { margin-bottom: 4px; font-size: var(--h3-size); }
+.watch-synopsis p + p { margin-top: 8px; }
+.watch-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.watch-facts > div { border: 1px solid var(--background-700); border-radius: var(--radius); padding: 8px; }
+.watch-facts dt { color: var(--light-300); }
+.watch-playlist { display: grid; align-content: start; gap: 12px; margin-top: 44px; padding: 27px 16px; }
+.watch-playlist h2 { font-size: var(--h3-size); }
+.watch-playlist select { width: 100%; font-family: var(--font-heading); }
+.playlist-variants { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid var(--background-700); }
+.playlist-variants .badge { flex: 1; justify-content: center; background: var(--background-700); white-space: nowrap; }
+.playlist-variants .selected { background: var(--brand-500); }
+.playlist-variants a:hover { background: var(--background-600); }
+.playlist-episodes { display: grid; list-style: none; gap: 4px; padding: 4px 0; max-height: 498px; overflow-y: auto; scrollbar-color: var(--brand-500) transparent; }
+.episode-card { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; min-height: 55px; border: 1px solid var(--background-700); border-radius: var(--radius); padding: 8px; }
+.episode-card:hover { background: var(--background-700); }
+.episode-card.selected { border: 2px solid var(--brand-400); }
+.episode-card-index { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; border: 1px solid var(--background-700); border-radius: 4px; color: var(--brand-200); font-size: var(--small-size); }
+.episode-card.selected .episode-card-index, .episode-card .badge { background: var(--brand-600); }
+.episode-card .badge { padding-inline: 4px; }
+.episode-card-title { flex: 1; min-width: 0; }
+.episode-card-title small { display: block; }
+.episode-card-progress { width: 100%; height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--brand-500) 0 var(--played, 0%), var(--background-700) var(--played, 0%) 100%); }
+.playlist-settings { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--background-700); }
+@media (max-width: 1150px) {
+  .video-badge { display: none; }
+  .video-control { flex-basis: 28px; width: 28px; height: 28px; }
+  .watch-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

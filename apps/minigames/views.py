@@ -1,15 +1,21 @@
 import random
 import secrets
 from datetime import timedelta
+from math import ceil
+from unicodedata import normalize
 
+from django.contrib import messages
 from django.db import transaction
 from django.db.models import Max
-from django.shortcuts import get_object_or_404, redirect, render
+from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.services import request_ip, reserve_attempt
 
+from .duels import duel_status, enter_queue
 from .models import Difficulty, GameQuestion, GameRun, GameScore
 
 
@@ -36,25 +42,25 @@ def current_run(request):
         query = query.filter(user=request.user)
     else:
         query = query.filter(user__isnull=True)
-    return query.first()
+    return query.select_related("duel").first()
 
 
 @require_GET
 def index(request):
     run = current_run(request)
+    now = timezone.now()
+    duel = duel_status(run, now) if run else None
     question = None
     remaining = 0
-    difficulty = Difficulty.STANDARD
-    if run and not run.completed:
-        question = GameQuestion.objects.filter(pk=run.question_ids[run.round_number]).first()
-        if not question:
-            request.session.pop("quiz_run", None)
-            run = None
-    if run:
-        difficulty = run.difficulty
-        remaining = max(0, ROUND_LIMITS[difficulty] - int((timezone.now() - run.round_started_at).total_seconds()))
+    difficulty = run.difficulty if run else Difficulty.STANDARD
+    can_play = run and not run.completed and not run.abandoned and (not duel or duel["phase"] == "playing")
+    if can_play:
+        question = round_question(run)
+        elapsed = (now - run.round_started_at).total_seconds()
+        remaining = max(0, ceil(ROUND_LIMITS[difficulty] - elapsed))
     return render(request, "pages/accounts/quiz.html", {
-        "title": "Угадай опенинг", "run": run, "question": question, "remaining": remaining,
+        "title": "Угадай опенинг", "run": run, "duel": duel, "question": question, "remaining": remaining,
+        "missing_question": can_play and not question,
         "leaders": leaders(difficulty), "difficulty": difficulty, "difficulties": Difficulty.choices,
         "correct_answer": question.options[question.correct_index] if question and run.answered else "",
         "options": enumerate(question.options) if question else (),
@@ -67,39 +73,103 @@ def start(request):
     if difficulty not in Difficulty.values:
         difficulty = Difficulty.STANDARD
     if not reserve_attempt("quiz-start", request.user.pk or request_ip(request), limit=25, minutes=10):
+        messages.error(request, "Слишком много запусков игры. Попробуйте чуть позже.")
         return redirect("minigames:index")
     ids = list(GameQuestion.objects.filter(active=True, difficulty=difficulty).values_list("pk", flat=True))
     if not ids:
         ids = list(GameQuestion.objects.filter(active=True).values_list("pk", flat=True))
-    if ids:
-        run = GameRun.objects.create(
-            owner_key=owner_key(request), user=request.user if request.user.is_authenticated else None,
-            difficulty=difficulty, question_ids=random.sample(ids, min(10, len(ids))), round_started_at=timezone.now(),
-        )
-        request.session["quiz_run"] = str(run.pk)
+    if not ids:
+        messages.info(request, "Вопросы пока не добавлены.")
+        return redirect("minigames:index")
+
+    find_opponent = request.POST.get("mode") == "duel"
+    current = current_run(request)
+    if current and not current.completed:
+        state = duel_status(current, timezone.now())
+        if find_opponent and current.difficulty == difficulty and state and state["phase"] == "waiting":
+            return redirect("minigames:index")
+        GameRun.objects.filter(pk=current.pk, completed=False).update(abandoned=True)
+
+    run_data = {
+        "owner_key": owner_key(request),
+        "user": request.user if request.user.is_authenticated else None,
+        "difficulty": difficulty,
+        "question_ids": random.sample(ids, min(10, len(ids))),
+    }
+    if find_opponent:
+        run = enter_queue(**run_data)
+    else:
+        run = GameRun.objects.create(**run_data, round_started_at=timezone.now())
+    request.session["quiz_run"] = str(run.pk)
     return redirect("minigames:index")
+
+
+@require_GET
+@never_cache
+def status(request):
+    run = current_run(request)
+    return JsonResponse(duel_status(run, timezone.now()) if run and run.duel_id else {"phase": "idle"})
+
+
+@require_POST
+def cancel(request):
+    run = current_run(request)
+    if run and run.duel_id:
+        GameRun.objects.filter(pk=run.pk, completed=False).update(abandoned=True)
+    return redirect("minigames:index")
+
+
+def round_question(run):
+    if run.round_number >= len(run.question_ids):
+        return None
+    return GameQuestion.objects.select_related("anime").filter(pk=run.question_ids[run.round_number]).first()
+
+
+def normalized_title(title):
+    normalized = normalize("NFKC", title).casefold().replace("ё", "е")
+    return "".join(character for character in normalized if character.isalnum())
+
+
+def accepted_answer(question, post):
+    if post.get("skip") == "1":
+        return False
+    title = post.get("manual_answer", "").strip()
+    if not title:
+        return post.get("answer") == str(question.correct_index)
+    if len(title) > 200:
+        return False
+    candidates = [question.options[question.correct_index]]
+    if question.anime:
+        candidates.extend([question.anime.title, question.anime.short_title, question.anime.original_title])
+    guess = normalized_title(title)
+    return bool(guess) and any(guess == normalized_title(candidate) for candidate in candidates)
 
 
 @require_POST
 def play(request, action):
     run = current_run(request)
-    if not run:
+    if not run or request.POST.get("run", str(run.pk)) != str(run.pk):
         return redirect("minigames:index")
     with transaction.atomic():
-        run = GameRun.objects.select_for_update().get(pk=run.pk)
-        if run.completed or request.POST.get("round") != str(run.round_number):
+        run = GameRun.objects.select_for_update().filter(pk=run.pk).first()
+        if not run or run.completed or run.abandoned or request.POST.get("round") != str(run.round_number):
             return redirect("minigames:index")
         now = timezone.now()
+        state = duel_status(run, now)
+        if state and state["phase"] != "playing":
+            return redirect("minigames:index")
         if action == "repeat" and not run.answered:
             run.score = max(0, run.score - 2)
-            run.round_started_at = now
+            if not run.duel_id:
+                run.round_started_at = now
         elif action == "answer" and not run.answered:
-            question = get_object_or_404(GameQuestion, pk=run.question_ids[run.round_number])
+            question = round_question(run)
+            if not question:
+                return redirect("minigames:index")
             limit = ROUND_LIMITS[run.difficulty]
-            answer = request.POST.get("answer", "")
             elapsed = now - run.round_started_at
             run.answered = True
-            if elapsed <= timedelta(seconds=limit) and answer == str(question.correct_index):
+            if elapsed <= timedelta(seconds=limit) and accepted_answer(question, request.POST):
                 run.correct += 1
                 run.combo += 1
                 run.score += 50 + max(0, limit - int(elapsed.total_seconds())) + (run.combo - 1) * 10

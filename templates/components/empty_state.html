@@ -1,0 +1,6 @@
+<section class="surface empty-state">
+  {% if icon_path %}<div class="empty-state-icon">{% include "components/icon.html" with path=icon_path %}</div>{% endif %}
+  <h2>{{ heading }}</h2>
+  {% if text %}<p class="muted">{{ text }}</p>{% endif %}
+  {% if action_url %}<a class="btn secondary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</section>

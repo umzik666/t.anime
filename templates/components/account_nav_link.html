@@ -1,0 +1,3 @@
+<a class="account-nav-link{% if account_nav == nav %} active{% endif %}" href="{% url route %}"{% if account_nav == nav %} aria-current="page"{% endif %}>
+  {% include "components/icon.html" with path=icon %}{{ label }}
+</a>

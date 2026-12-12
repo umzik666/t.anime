@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.templatetags.static import static
 from django.urls import reverse
@@ -62,6 +62,7 @@ class Anime(models.Model):
         SUB = "sub", "Субтитры"
 
     title = models.CharField("Название", max_length=200)
+    short_title = models.CharField("Название на карточке", max_length=100, blank=True)
     original_title = models.CharField("Оригинальное название", max_length=200, blank=True)
     slug = models.SlugField(unique=True)
     description = models.TextField("Описание")
@@ -112,6 +113,18 @@ class Anime(models.Model):
     @property
     def translation_label(self):
         return self.get_translation_display()
+
+    @property
+    def translation_badge(self):
+        return {
+            self.Translation.BOTH: "SUB / DUB",
+            self.Translation.SUB: "SUB",
+            self.Translation.DUB: "DUB",
+        }.get(self.translation, "")
+
+    @property
+    def card_title(self):
+        return self.short_title or self.title
 
     @property
     def poster_url(self):
@@ -184,7 +197,10 @@ class Episode(models.Model):
 
     @property
     def video_source(self):
-        return media_or_static(self.video, self.video_asset)
+        if self.video or self.video_asset:
+            return self.player_url("player:media")
+        source = self.sources.order_by("track", "-quality").first()
+        return source.video_url_for(self) if source else ""
 
     @property
     def thumbnail_url(self):
@@ -204,11 +220,55 @@ class Episode(models.Model):
         return self.season.anime.rating
 
     def get_absolute_url(self):
-        return reverse("player:watch", kwargs={
+        return self.player_url("player:watch")
+
+    def player_url(self, route, **extra):
+        return reverse(route, kwargs={
             "slug": self.season.anime.slug,
             "season": self.season.number,
             "episode": self.number,
+            **extra,
         })
+
+
+class EpisodeSource(models.Model):
+    class Track(models.TextChoices):
+        DUB = "1", "Дубляж"
+        SUB = "2", "Субтитры"
+        ORIGINAL = "3", "Оригинал"
+
+    class Quality(models.IntegerChoices):
+        LOW = 360, "360p"
+        HD = 720, "720p"
+        FULL_HD = 1080, "1080p"
+
+    episode = models.ForeignKey(Episode, on_delete=models.CASCADE, related_name="sources")
+    track = models.CharField("дорожка", max_length=1, choices=Track.choices)
+    quality = models.PositiveSmallIntegerField("качество", choices=Quality.choices)
+    video = models.FileField(
+        "видеофайл", upload_to="episodes/sources/", blank=True,
+        validators=[FileExtensionValidator(["mp4", "webm", "ogv"])],
+    )
+    video_asset = models.CharField("путь к локальному ресурсу", max_length=255, blank=True)
+
+    class Meta:
+        ordering = ("track", "-quality")
+        constraints = [
+            models.UniqueConstraint(fields=("episode", "track", "quality"), name="unique_episode_source"),
+            models.CheckConstraint(condition=~models.Q(video="", video_asset=""), name="episode_source_has_video"),
+            models.CheckConstraint(
+                condition=models.Q(track__in=("1", "2", "3"), quality__in=(360, 720, 1080)),
+                name="episode_source_track_and_quality",
+            ),
+        ]
+        verbose_name = "источник видео"
+        verbose_name_plural = "источники видео"
+
+    def __str__(self):
+        return f"{self.get_track_display()} · {self.get_quality_display()}"
+
+    def video_url_for(self, episode):
+        return episode.player_url("player:source_media", source_pk=self.pk)
 
 
 class Favorite(models.Model):

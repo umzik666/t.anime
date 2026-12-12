@@ -1,0 +1,45 @@
+{% load static %}
+{% url 'core:home' as home_url %}
+{% url 'anime:catalog' as catalog_url %}
+{% url 'anime:genres' as genres_url %}
+{% url 'minigames:index' as quiz_url %}
+<header class="site-header{% if show_auth_buttons %} auth-navigation{% endif %}">
+  <div class="container header-inner">
+    <a class="wordmark" href="{{ home_url }}">T.Anime</a>
+    <nav class="header-nav" aria-label="Основная навигация">
+      <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Главная</a>
+      <a href="{{ catalog_url }}"{% if request.path == catalog_url %} aria-current="page"{% endif %}>Каталог</a>
+      <a href="{{ genres_url }}"{% if request.path == genres_url %} aria-current="page"{% endif %}>Жанры</a>
+      <a href="{{ quiz_url }}"{% if request.path == quiz_url %} aria-current="page"{% endif %}>Мини-игра</a>
+    </nav>
+    <form action="{% url 'core:search' %}" method="get" class="header-search" role="search">
+      <button type="submit" aria-label="Поиск аниме"><img src="{% static 'figma/6c001a8e8203047a.svg' %}" alt=""></button>
+      <input type="search" name="q" aria-label="Поиск аниме" placeholder="Поиск аниме" value="{{ request.GET.q }}">
+    </form>
+    <div class="header-account">
+      {% if request.user.is_authenticated %}
+        {% url 'accounts:dashboard' as account_url %}
+        <details class="dropdown account-dropdown">
+          <summary class="header-person" aria-label="Меню аккаунта">
+            <img src="{% static 'figma/2b750ea145e6d680.svg' %}" alt="">
+          </summary>
+          <div class="dropdown-menu">
+            <a href="{{ account_url }}">Личный кабинет</a>
+            <a href="{% url 'accounts:favorites' %}">Избранное</a>
+            <a href="{% url 'notifications:index' %}">Уведомления</a>
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Выйти</button></form>
+          </div>
+        </details>
+      {% else %}
+        {% url 'accounts:login' as login_url %}
+        {% if show_auth_buttons %}
+          <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
+          <a class="btn primary header-register" href="{% url 'accounts:register' %}">Регистрация</a>
+        {% endif %}
+        <a href="{{ login_url }}" class="header-person" aria-label="Войти">
+          <img src="{% static 'figma/2b750ea145e6d680.svg' %}" alt="">
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</header>

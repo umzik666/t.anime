@@ -1,0 +1,4 @@
+<span class="account-avatar{% if size %} avatar-{{ size }}{% endif %}">
+  {% if avatar_profile.avatar %}<img src="{{ avatar_profile.avatar.url }}" alt="">
+  {% else %}{% include "components/icon.html" with path="icons/person.svg" %}{% endif %}
+</span>

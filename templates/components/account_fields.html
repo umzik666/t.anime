@@ -1,0 +1,21 @@
+{{ form.non_field_errors }}
+{% for field in form %}
+  {% if field.name != exclude_field %}
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <div>
+      <label class="check-field">{{ field }}{{ field.label }}</label>
+      {{ field.errors }}
+    </div>
+  {% elif field.is_hidden %}
+    {{ field }}
+  {% else %}
+    <div class="field">
+      {{ field.label_tag }}
+      {% if field.field.widget.input_type == 'password' %}
+        <div class="account-password">{{ field }}<button type="button" class="account-password-toggle" aria-label="Показать пароль" aria-pressed="false">{% include "components/icon.html" with path="icons/eye.svg" %}</button></div>
+      {% else %}{{ field }}{% endif %}
+      {{ field.errors }}
+    </div>
+  {% endif %}
+  {% endif %}
+{% endfor %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Каталог аниме — T.Anime{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}">{% endblock %}
+{% block content %}
+{% url 'anime:catalog' as catalog_url %}
+<div class="container browse-page">
+  <div class="row spread catalog-heading">
+    <h1>Каталог аниме</h1>
+    <p class="muted">Найдено {{ page_obj.paginator.count }} аниме</p>
+  </div>
+  <form class="catalog-layout" action="{{ catalog_url }}" method="get">
+    <aside class="surface catalog-filters" aria-label="Фильтры каталога">
+      <h2>Фильтры</h2>
+      <fieldset>
+        <legend>Жанры</legend>
+        <label class="check-field"><input type="checkbox" data-clear-group="genre"{% if not filters.genres %} checked{% endif %}> Все жанры</label>
+        {% for genre in catalog_genres|default:genres %}
+          <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.name }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Год выпуска</legend>
+        <div class="filter-chips">
+          {% for value,label in year_groups %}
+            <label class="filter-chip">
+              <input type="radio" name="year" value="{{ value }}"{% if filters.year|stringformat:'s' == value|stringformat:'s' %} checked{% endif %}>
+              <span class="btn compact secondary">{{ label }}</span>
+            </label>
+          {% empty %}
+            {% for year in years %}
+              <label class="filter-chip">
+                <input type="radio" name="year" value="{{ year }}"{% if filters.year|stringformat:'s' == year|stringformat:'s' %} checked{% endif %}>
+                <span class="btn compact secondary">{{ year }}</span>
+              </label>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Статус</legend>
+        <label class="check-field"><input type="radio" name="status" value=""{% if not filters.status %} checked{% endif %}> Все</label>
+        {% for value, label in statuses %}
+          {% if value != "announced" %}
+            <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
+          {% endif %}
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Тип</legend>
+        {% for value, label in kinds %}
+          {% if value != "special" %}
+            <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
+          {% endif %}
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Рейтинг</legend>
+        <div class="filter-chips rating-chips">
+          {% for minimum in "789" %}
+            <label class="filter-chip">
+              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating|stringformat:'s' == minimum %} checked{% endif %}>
+              <span class="btn compact secondary">≥ {{ minimum }}.0</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Количество серий</legend>
+        <div class="filter-chips">
+          <input type="number" name="episodes_min" min="0" value="{{ filters.episodes_min }}" placeholder="От" aria-label="Количество серий от">
+          <input type="number" name="episodes_max" min="0" value="{{ filters.episodes_max }}" placeholder="До" aria-label="Количество серий до">
+        </div>
+      </fieldset>
+      <button class="btn primary" type="submit">Применить</button>
+      <a class="btn secondary" href="{{ catalog_url }}">Сбросить</a>
+      <details class="catalog-extra-genres" data-expand-selected>
+        <summary>Другие фильтры</summary>
+        {% for genre in extra_catalog_genres %}
+          <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.name }}</label>
+        {% endfor %}
+        {% for value, label in statuses %}
+          {% if value == "announced" %}
+            <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
+          {% endif %}
+        {% endfor %}
+        {% for value, label in kinds %}
+          {% if value == "special" %}
+            <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
+          {% endif %}
+        {% endfor %}
+      </details>
+    </aside>
+    <section class="catalog-results" aria-label="Аниме">
+      <div class="catalog-toolbar">
+        <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск аниме" aria-label="Поиск аниме">
+        <label for="catalog-sort" class="muted small">Сортировка</label>
+        <select id="catalog-sort" name="sort" data-submit-on-change>
+          <option value="popular"{% if filters.sort == 'popular' %} selected{% endif %}>По популярности</option>
+          <option value="rating"{% if filters.sort == 'rating' %} selected{% endif %}>По рейтингу</option>
+          <option value="newest"{% if filters.sort == 'newest' %} selected{% endif %}>Сначала новые</option>
+          <option value="title"{% if filters.sort == 'title' %} selected{% endif %}>По названию</option>
+        </select>
+      </div>
+      {% if page_obj.object_list %}
+        <div class="anime-grid">
+          {% for item in page_obj %}{% include "components/anime_card.html" with item=item %}{% endfor %}
+        </div>
+        {% include "components/pagination.html" %}
+      {% else %}
+        {% include "components/empty_state.html" with heading="Ничего не найдено" text="Попробуйте изменить фильтры." action_url=catalog_url action_label="Сбросить фильтры" icon_path="figma/1d3e8813679b92bd.svg" %}
+      {% endif %}
+    </section>
+  </form>
+</div>
+{% endblock %}

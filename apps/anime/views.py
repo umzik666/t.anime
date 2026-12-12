@@ -7,6 +7,8 @@ from django.db.models.functions import Collate, Upper
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.accounts.services import safe_next
+
 from .models import Anime, Episode, Favorite, Genre, Season
 
 ORDERINGS = {
@@ -207,4 +209,4 @@ def favorite(request, slug):
         favorite, created = Favorite.objects.get_or_create(anime=anime, user=request.user)
         if not created:
             favorite.delete()
-    return redirect(anime)
+    return redirect(safe_next(request, request.POST.get("next")) or anime)

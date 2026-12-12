@@ -7,6 +7,7 @@ from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm, UserC
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from .models import Profile, User, UserSettings, validate_avatar
+from .password_validation import MAX_PASSWORD_LENGTH
 
 
 class RegisterForm(UserCreationForm):
@@ -32,7 +33,7 @@ class RegisterForm(UserCreationForm):
 
     def clean_username(self):
         username = self.cleaned_data["username"]
-        if User.objects.filter(username__iexact=username).exists():
+        if User.matching_username(username).exists():
             raise forms.ValidationError("Это имя уже занято.")
         return username
 
@@ -43,7 +44,7 @@ class LoginForm(forms.Form):
             "placeholder": "name@example.com", "autocomplete": "username",
         }),
     )
-    password = forms.CharField(label="Пароль", max_length=128, strip=False, widget=forms.PasswordInput(attrs={
+    password = forms.CharField(label="Пароль", max_length=MAX_PASSWORD_LENGTH, strip=False, widget=forms.PasswordInput(attrs={
         "placeholder": "••••••••", "autocomplete": "current-password",
     }))
     remember = forms.BooleanField(label="Запомнить меня", required=False)
@@ -64,7 +65,7 @@ class CodeForm(forms.Form):
 
 
 class ConfirmPasswordForm(forms.Form):
-    password = forms.CharField(label="Подтвердите пароль", max_length=128, strip=False, widget=forms.PasswordInput(
+    password = forms.CharField(label="Подтвердите пароль", max_length=MAX_PASSWORD_LENGTH, strip=False, widget=forms.PasswordInput(
         attrs={"autocomplete": "current-password"}
     ))
 
@@ -90,7 +91,7 @@ class ChangeEmailForm(ConfirmPasswordForm):
 
 
 class AccountPasswordChangeForm(PasswordChangeForm):
-    old_password = forms.CharField(label="Текущий пароль", max_length=128, strip=False, widget=forms.PasswordInput(
+    old_password = forms.CharField(label="Текущий пароль", max_length=MAX_PASSWORD_LENGTH, strip=False, widget=forms.PasswordInput(
         attrs={"autocomplete": "current-password"}
     ))
 
@@ -103,11 +104,12 @@ class AccountSetPasswordForm(SetPasswordForm):
 
 
 class ProfileForm(forms.ModelForm):
+    username = User._meta.get_field("username").formfield(required=False)
     phone = User._meta.get_field("phone").formfield(required=False)
 
     class Meta:
         model = Profile
-        fields = ["display_name", "bio", "country", "avatar", "public", "favorite_genres"]
+        fields = ["display_name", "bio", "country", "avatar", "favorite_genres", "public", "show_join_date", "show_online"]
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 5}),
             "avatar": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
@@ -116,7 +118,14 @@ class ProfileForm(forms.ModelForm):
     def __init__(self, user, *args, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
+        self.initial["username"] = user.username
         self.initial["phone"] = user.phone
+
+    def clean_username(self):
+        username = self.cleaned_data["username"] or self.user.username
+        if User.matching_username(username).exclude(pk=self.user.pk).exists():
+            raise forms.ValidationError("Это имя уже занято.")
+        return username
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"]
@@ -142,12 +151,28 @@ class ProfileForm(forms.ModelForm):
 
 
 class SettingsForm(forms.ModelForm):
+    preferred_formats = forms.MultipleChoiceField(
+        label="Интересующие форматы", choices=UserSettings.PreferredFormat.choices,
+        widget=forms.CheckboxSelectMultiple, required=False,
+    )
+
     class Meta:
         model = UserSettings
-        fields = ["language", "date_format", "timezone", "autoplay", "resume_playback", "default_speed", "show_spoilers"]
+        fields = [
+            "language", "date_format", "timezone", "video_quality", "audio_track", "autoplay", "skip_segments",
+            "resume_playback", "default_speed", "show_favorites", "show_watch_history", "show_reviews",
+            "preferred_formats", "show_spoilers",
+        ]
+
+
+class PrivacySettingsForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["public", "show_online", "favorite_genres"]
+        widgets = {"favorite_genres": forms.CheckboxSelectMultiple}
 
 
 class NotificationSettingsForm(forms.ModelForm):
     class Meta:
         model = UserSettings
-        fields = ["notify_anime", "notify_reviews", "notify_subscriptions"]
+        fields = ["notify_anime", "notify_reviews", "notify_subscriptions", "notify_security"]

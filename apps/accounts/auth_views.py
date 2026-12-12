@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login as auth_login, logout as auth_logout
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -54,7 +55,7 @@ def login_view(request):
         return redirect(next_url or "accounts:dashboard")
     form = LoginForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
-        identifier = form.cleaned_data["identifier"].casefold()
+        identifier = form.cleaned_data["identifier"].lower()
         ip = request_ip(request)
         if not reserve_attempt("login-ip", ip, limit=30, minutes=15) or not reserve_attempt(
             "login-identifier", identifier, limit=6, minutes=15
@@ -66,7 +67,7 @@ def login_view(request):
             elif identifier.startswith("+"):
                 user = User.objects.filter(phone=identifier).first()
             else:
-                user = User.objects.filter(username__iexact=identifier).first()
+                user = User.matching_username(identifier).first()
             password = form.cleaned_data["password"]
             valid = user.check_password(password) if user else check_password(password, DUMMY_PASSWORD)
             if valid and user:
@@ -177,14 +178,27 @@ def verify_email(request):
     form = CodeForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         def activate(pending):
-            User.objects.filter(pk=pending.user_id, email__iexact=pending.recipient).update(
+            changed = User.objects.filter(
+                pk=pending.user_id, email__iexact=pending.recipient,
+                is_active=False, email_verified_at__isnull=True,
+            ).update(
                 is_active=True, email_verified_at=timezone.now()
             )
+            if not changed:
+                raise ValidationError("Запрос подтверждения устарел.")
 
-        if verify_challenge(request, purpose, form.cleaned_data["code"], apply=activate):
+        try:
+            verified = verify_challenge(request, purpose, form.cleaned_data["code"], apply=activate)
+        except ValidationError:
+            request.session.pop("email_code_register", None)
+            messages.info(request, "Запрос подтверждения устарел. Войдите в аккаунт.")
+            return redirect("accounts:login")
+        if verified:
             request.session.pop("email_code_register", None)
             challenge.user.refresh_from_db()
-            return finish_login(request, challenge.user, next_url="accounts:registered")
+            if challenge.user.is_active:
+                return begin_login(request, challenge.user, False, "accounts:registered")
+            return redirect("accounts:login")
         form.add_error("code", "Код недействителен. Проверьте цифры или запросите новый код.")
     return anonymous_code_context(request, purpose, challenge, form)
 

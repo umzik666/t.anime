@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}T.Anime — Главная{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}">{% endblock %}
+{% block content %}
+<div class="container home">
+  {% if hero %}
+    <section class="home-hero surface" aria-labelledby="hero-title">
+      {% if hero.backdrop_url %}<img class="hero-image" src="{{ hero.backdrop_url }}" alt="">{% endif %}
+      <div class="hero-rating rating">
+        {% include "components/icon.html" with path="figma/678cc5f1ec185ec3.svg" %}
+        <span class="gold">{{ hero.rating|floatformat:"-2u" }}</span><span class="muted">/ 10</span>
+      </div>
+      <div class="hero-copy">
+        <p class="hero-genres">
+          {% for genre in hero_genres %}<a href="{% url 'anime:catalog' %}?genre={{ genre.slug }}">{{ genre.name }}</a>{% endfor %}
+          <span>{% if hero_season_number %}Сезон {{ hero_season_number }} | {% endif %}{{ hero.get_kind_display }}</span>
+        </p>
+        <h1 id="hero-title">{{ hero.title }}</h1>
+        <p class="hero-description">{{ hero.teaser|default:hero.description }}</p>
+        <div class="row">
+          <a class="btn primary" href="{% if hero_episode %}{{ hero_episode.get_absolute_url }}{% elif hero.watch_url %}{{ hero.watch_url }}{% else %}{{ hero.get_absolute_url }}{% endif %}">
+            {% include "components/icon.html" with path="figma/c92eebf0dd43e6c6.svg" %} Смотреть
+          </a>
+          <a class="btn secondary" href="{{ hero.get_absolute_url }}">
+            {% include "components/icon.html" with path="figma/59173daaf5c440d6.svg" %} Подробнее
+          </a>
+        </div>
+      </div>
+    </section>
+  {% else %}
+    {% url 'anime:catalog' as catalog_url %}
+    {% include "components/empty_state.html" with heading="Добро пожаловать в T.Anime" action_url=catalog_url action_label="Открыть каталог" %}
+  {% endif %}
+  <section class="home-popular">
+    <div class="section-heading">
+      <h2>Популярное аниме</h2>
+      <a class="btn text" href="{% url 'anime:catalog' %}?sort=popular">{% include "components/icon.html" with path="figma/bc795894d0b6b2d4.svg" %} Все популярные</a>
+    </div>
+    <div class="anime-grid five">
+      {% for item in popular %}{% include "components/anime_card.html" with item=item %}{% empty %}<p class="muted">Популярные тайтлы пока отсутствуют.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="home-recent">
+    <div class="section-heading"><h2>Недавно добавленные</h2></div>
+    <div class="anime-grid five">
+      {% for item in recent %}{% include "components/anime_card.html" with item=item %}{% empty %}<p class="muted">Новые тайтлы пока отсутствуют.</p>{% endfor %}
+    </div>
+  </section>
+  <section>
+    <div class="section-heading">
+      <h2>Популярные жанры</h2>
+      <a class="btn text" href="{% url 'anime:genres' %}">{% include "components/icon.html" with path="figma/bc795894d0b6b2d4.svg" %} Все категории</a>
+    </div>
+    <div class="home-genres">
+      {% for genre in genres %}
+        <a class="surface home-genre" href="{% url 'anime:catalog' %}?genre={{ genre.slug }}">
+          <span class="muted">#{{ forloop.counter|stringformat:"02d" }}</span>
+          <strong>{{ genre.name }}</strong>
+          {% if genre.anime_count is not None %}<span class="muted">{{ genre.anime_count }} тайтлов</span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="home-split">
+    <section>
+      <div class="section-heading"><h2>Аниме с высоким рейтингом</h2></div>
+      <ol class="home-ranking">
+        {% for item in top_rated %}
+          <li>
+            <a href="{{ item.get_absolute_url }}">
+              <span class="rank-index">{{ forloop.counter }}</span>
+              {% if item.poster_url %}<img class="rank-poster" src="{{ item.poster_url }}" alt="" loading="lazy">{% endif %}
+              <div class="rank-copy">
+                <div class="row spread"><h3>{{ item.title }}</h3><span class="rating gold">{% include "components/icon.html" with path="figma/52cbd331befa98ba.svg" %}{{ item.rating|floatformat:"-2u" }}</span></div>
+                <p>{{ item.get_kind_display }} ({{ item.episodes_count }} эп.) | {% for genre in item.genres.all|slice:":3" %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% endfor %} | {{ item.year }}</p>
+                <p>Голосов: {{ item.rating_count }} | статус: {{ item.get_status_display|lower }}</p>
+              </div>
+            </a>
+          </li>
+        {% empty %}<li class="muted">Рейтинг пока пуст.</li>{% endfor %}
+      </ol>
+    </section>
+    <section>
+      <div class="section-heading"><h2>Мини-игра</h2></div>
+      <div class="surface home-quiz">
+        <div>
+          <h3>Угадай опенинг</h3>
+          <p class="muted">Слушай 10-секундный аудио-фрагмент заставки и выбирай верный тайтл быстрее соперников. Соревнуйся в глобальном еженедельном лидерборде.</p>
+        </div>
+        <div class="quiz-waveform" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="row spread">
+          <p class="muted small">Награда: 250 XP</p>
+          <a class="btn primary" href="{% url 'minigames:index' %}">{% include "components/icon.html" with path="figma/280caa3b5e8b7fc6.svg" %} Играть</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

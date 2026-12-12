@@ -1,0 +1,37 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading row spread">
+  <div><h1>{{ title }}</h1><p class="muted">{% if nav == 'continue' or account_nav == 'continue' %}Вернитесь к серии с сохранённого момента.{% else %}Синхронизированная история просмотра серий на всех устройствах.{% endif %}</p></div>
+  {% if account_nav == 'history' and summary.count %}<button type="button" class="btn danger compact" data-open-dialog="history-clear">Очистить историю</button>{% endif %}
+</header>
+{% if account_nav == 'history' %}
+<div class="account-stats">
+  {% include "components/account_stat.html" with label="Записей" value=summary.count icon="icons/list.svg" %}
+  {% include "components/account_stat.html" with label="Минут просмотра" value=summary.minutes icon="icons/time.svg" %}
+  {% include "components/account_stat.html" with label="В процессе" value=summary.active icon="icons/play.svg" %}
+  {% include "components/account_stat.html" with label="Завершено" value=summary.completed icon="icons/checkmark.svg" %}
+</div>
+{% endif %}
+<form class="surface account-box account-filter" method="get">
+  <input name="q" aria-label="Поиск по истории" placeholder="Поиск по истории…" value="{{ q }}">
+  <select name="period" aria-label="Период">
+    <option value="">За всё время</option><option value="7"{% if period == '7' %} selected{% endif %}>За неделю</option>
+    <option value="30"{% if period == '30' %} selected{% endif %}>За месяц</option><option value="90"{% if period == '90' %} selected{% endif %}>За 3 месяца</option>
+  </select>
+  {% if account_nav == 'history' %}<select name="state" aria-label="Статус серии"><option value="">Все</option><option value="active"{% if state == 'active' %} selected{% endif %}>В процессе</option><option value="done"{% if state == 'done' %} selected{% endif %}>Завершено</option></select>{% endif %}
+  <button class="btn secondary" type="submit">Найти</button>
+</form>
+{% for entry in page_obj %}{% include "components/account_progress.html" with show_time=True allow_remove=True %}
+{% empty %}{% include "components/empty_state.html" with heading="Записей пока нет" text="Серии появятся после начала просмотра." icon_path="icons/time.svg" %}{% endfor %}
+{% include "components/pagination.html" %}
+{% if account_nav == 'history' and summary.count %}
+<dialog class="modal" id="history-clear" aria-labelledby="history-clear-title">
+  <h2 id="history-clear-title">Очистить всю историю?</h2>
+  <p>Сохранённые позиции и список просмотренных серий будут удалены.</p>
+  <div class="row">
+    <form method="post" action="{% url 'accounts:clear_history' %}">{% csrf_token %}<button class="btn danger" type="submit">Очистить</button></form>
+    <form method="dialog"><button class="btn secondary" type="submit">Отмена</button></form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

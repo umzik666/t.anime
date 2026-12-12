@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.views import account_page
 from apps.anime.models import Anime
+from apps.core.query import contains_text
 
 from .models import AnimeList, AnimeListItem
 
@@ -34,7 +35,7 @@ def list_context(request):
     sort = request.GET.get("sort", "recent")
     qs = all_lists.annotate(item_count=Count("items"))
     if q:
-        qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q))
+        qs = qs.filter(contains_text(q, "name", "description"))
     if visibility in {"public", "private"}:
         qs = qs.filter(is_public=visibility == "public")
     qs = qs.order_by({"recent": "-created_at", "name": "name", "updated": "-updated_at"}.get(sort, "-created_at"))

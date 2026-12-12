@@ -1,0 +1,73 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading"><h1>{% if devices %}Устройства и история входов{% else %}Безопасность{% endif %}</h1><p class="muted">Управление доступом, двухфакторной аутентификацией и активными сеансами.</p></header>
+<nav class="row account-tabs" aria-label="Безопасность">
+  <a class="btn {% if devices %}secondary{% else %}primary{% endif %}" href="{% url 'accounts:security' %}">Обзор безопасности</a>
+  <a class="btn {% if devices %}primary{% else %}secondary{% endif %}" href="{% url 'accounts:devices' %}">Устройства и входы</a>
+</nav>
+<div class="account-two">
+  <section class="surface account-box stack">
+    <div class="row">{% include "components/icon.html" with path="icons/shield-checkmark.svg" %}<h2>Двухфакторная защита (2FA)</h2></div>
+    {% if request.user.profile.totp_secret %}
+      <p class="muted">Вход защищён кодом из приложения-аутентификатора.</p>
+      <div><a class="btn secondary" href="{% url 'accounts:disable_otp' %}">Отключить 2FA</a></div>
+    {% else %}
+      <p class="muted">Включите подтверждение входа через приложение-аутентификатор.</p>
+      <div><a class="btn primary" href="{% url 'accounts:setup_otp' %}">Настроить 2FA</a></div>
+    {% endif %}
+  </section>
+  <section class="surface account-box stack">
+    <div class="row">{% include "components/icon.html" with path="icons/key.svg" %}<h2>Основной пароль</h2></div>
+    <p class="muted">{% if request.user.password_changed_at %}Изменён {{ request.user.password_changed_at|date:request.user.preferences.date_format }}{% elif request.user.has_usable_password %}Пароль установлен{% else %}Аккаунт Google{% endif %}</p>
+    <div>{% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:password_change' %}">Сменить пароль</a>{% else %}<a class="btn secondary" href="{% url 'accounts:password_reset' %}">Установить пароль</a>{% endif %}</div>
+  </section>
+</div>
+<section class="surface account-box stack">
+  <div class="row spread">
+    <h2>Активные сеансы</h2>
+    {% if sessions|length > 1 %}<form method="post" action="{% url 'accounts:revoke_sessions' %}">{% csrf_token %}<button class="btn secondary compact" type="submit">Завершить остальные сеансы</button></form>{% endif %}
+  </div>
+  {% if sessions %}
+  <table class="account-table">
+    <thead><tr><th>Браузер / клиент</th><th>IP-адрес</th><th>Начало сеанса</th><th>Действие</th></tr></thead>
+    <tbody>
+      {% for session in sessions %}<tr><td class="account-agent">{{ session.user_agent|default:"Неизвестное устройство" }}</td><td>{{ session.ip_address|default:"—" }}</td><td>{{ session.created_at|date:request.user.preferences.date_format }}</td><td>
+        {% if session.session_id == request.session.session_key %}<span class="badge">Текущий</span>
+        {% else %}<form method="post" action="{% url 'accounts:revoke_session' session.pk %}">{% csrf_token %}<button class="btn text compact" type="submit">Завершить</button></form>{% endif %}
+      </td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">В списке пока нет активных сеансов.</p>{% endif %}
+</section>
+{% if devices %}
+<section class="surface account-box stack">
+  <h2>История входов</h2>
+  <table class="account-table">
+    <thead><tr><th>Браузер / клиент</th><th>IP-адрес</th><th>Дата входа</th></tr></thead>
+    <tbody>{% for login in logins %}<tr><td class="account-agent">{{ login.user_agent|default:"Неизвестное устройство" }}</td><td>{{ login.ip_address|default:"—" }}</td><td>{{ login.created_at|date:request.user.preferences.date_format }} {{ login.created_at|time:"H:i" }}</td></tr>{% empty %}<tr><td colspan="3">Записей пока нет.</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+<section class="surface account-box row spread">
+  <div><h2>Электронная почта</h2><p class="muted account-email">{{ request.user.email }}</p></div>
+  {% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:email_change' %}">Изменить адрес</a>{% endif %}
+</section>
+<section class="surface account-box row spread">
+  <div><h2>Удаление аккаунта</h2><p class="muted">Профиль и связанные с ним данные будут удалены.</p></div>
+  <a class="btn danger" href="{% url 'accounts:delete_account' %}">Удалить аккаунт</a>
+</section>
+{% if modal %}
+  {% url 'accounts:security' as cancel_url %}
+  <div class="account-dialog-overlay">
+    <dialog open class="modal account-dialog" aria-labelledby="security-modal-title" data-active-dialog data-close-url="{{ cancel_url }}">
+      <h2 id="security-modal-title">{{ modal_title }}</h2>
+      {% if modal_description %}<p class="muted">{{ modal_description }}</p>{% endif %}
+      {% if qr_code %}<div class="account-qr stack"><p>Отсканируйте QR-код в приложении-аутентификаторе или введите ключ вручную.</p><img src="data:image/png;base64,{{ qr_code }}" width="132" height="132" alt="QR-код для подключения 2FA"><code>{{ secret }}</code></div>{% endif %}
+      <form method="post" class="stack">
+        {% csrf_token %}{% include "components/account_fields.html" %}
+        <div class="row"><button class="btn {% if danger %}danger{% else %}primary{% endif %}" type="submit">{% if danger %}Удалить аккаунт{% else %}Подтвердить{% endif %}</button><a class="btn secondary" href="{{ cancel_url }}">Отмена</a></div>
+      </form>
+    </dialog>
+  </div>
+{% endif %}
+{% endblock %}

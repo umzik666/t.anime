@@ -1,0 +1,33 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading stack">
+  {% if owner %}<a class="muted" href="{% url 'collections:index' %}">← Мои списки</a>{% endif %}
+  <div class="row spread"><h1>{{ anime_list.name }}</h1><span class="badge">{% if anime_list.is_public %}Публичный список{% else %}Приватный список{% endif %}</span></div>
+  {% if anime_list.description %}<p class="muted">{{ anime_list.description }}</p>{% endif %}
+  <p class="muted">Автор: <a href="{% url 'accounts:public_profile' anime_list.user.username %}">@{{ anime_list.user.username }}</a> · {{ page_obj.paginator.count }} тайтлов</p>
+  {% if owner %}<div class="row"><a class="btn secondary" href="{% url 'collections:edit' anime_list.pk %}">Редактировать</a><button class="btn danger" type="button" data-open-dialog="delete-list">Удалить список</button></div>{% endif %}
+</header>
+{% if page_obj %}
+  <div class="anime-grid account-anime-grid">
+    {% for entry in page_obj %}
+      <div class="account-anime-item">
+        {% include "components/anime_card.html" with item=entry.anime %}
+        {% if owner %}<form method="post" action="{% url 'collections:remove' anime_list.pk entry.pk %}">{% csrf_token %}<button class="btn text compact" type="submit">Убрать из списка</button></form>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% include "components/pagination.html" %}
+{% else %}
+  {% url 'anime:catalog' as catalog_url %}
+  {% include "components/empty_state.html" with heading="Список пока пуст" action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/folder.svg" %}
+{% endif %}
+{% if owner %}
+<dialog class="modal" id="delete-list" aria-labelledby="delete-list-title">
+  <h2 id="delete-list-title">Удалить список?</h2><p>Коллекция «{{ anime_list.name }}» будет удалена.</p>
+  <div class="row">
+    <form method="post" action="{% url 'collections:delete' anime_list.pk %}">{% csrf_token %}<button class="btn danger" type="submit">Удалить</button></form>
+    <form method="dialog"><button class="btn secondary" type="submit">Отмена</button></form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

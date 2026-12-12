@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Угадай опенинг · T.Anime{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/account.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/player.css' %}">
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'js/account.js' %}" defer></script>
+  <script src="{% static 'js/quiz-duel.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="container quiz-page"{% if duel.phase == "waiting" or duel.phase == "playing" or duel.phase == "waiting_result" %} data-duel-phase="{{ duel.phase }}" data-duel-status="{% url 'minigames:duel_status' %}"{% endif %}>
+  <div class="row spread quiz-top">
+    <nav class="breadcrumb" aria-label="Навигация"><a href="{% url 'core:home' %}">Главная</a> / Мини-игры / Угадай опенинг</nav>
+    {% if question %}<div class="row">
+      {% if duel.opponent %}<span class="badge">Соперник: {{ duel.opponent }}</span>{% endif %}
+      <span class="badge">Раунд: {{ run.round_number|add:1 }} / {{ run.question_ids|length }}</span>
+      <span class="badge">Очки: {{ run.score }}</span>
+      <span class="badge">Комбо ×{{ run.combo }}</span>
+      {% if question and not run.answered %}<span class="badge">{% include "components/icon.html" with path="icons/timer.svg" %}Таймер: <span data-quiz-timer="{{ remaining }}">{{ remaining }}</span> сек.</span>{% endif %}
+    </div>{% endif %}
+  </div>
+  <div class="quiz-columns">
+    <div class="stack">
+      {% if duel.phase == "waiting" %}
+        <div class="surface account-box quiz-screen">
+          <div class="quiz-hidden-box stack" role="status">
+            {% include "components/icon.html" with path="icons/search.svg" %}
+            <h1>Ищем соперника</h1>
+            <p class="muted">Игра начнётся, когда подключится игрок с той же сложностью.</p>
+            <form method="post" action="{% url 'minigames:duel_cancel' %}">
+              {% csrf_token %}
+              <button class="btn secondary" type="submit">Отменить поиск</button>
+            </form>
+          </div>
+        </div>
+      {% elif duel.phase == "search_expired" or duel.phase == "opponent_left" or duel.phase == "expired" or duel.phase == "cancelled" %}
+        <div class="surface account-box quiz-screen">
+          <div class="quiz-hidden-box stack" role="status">
+            {% include "components/icon.html" with path="icons/musical-notes.svg" %}
+            <h1>{% if duel.phase == "search_expired" %}Соперник не найден{% elif duel.phase == "opponent_left" %}Соперник покинул игру{% elif duel.phase == "expired" %}Время дуэли истекло{% else %}Дуэль отменена{% endif %}</h1>
+            <p class="muted">Можно поискать нового соперника или сыграть в одиночку.</p>
+          </div>
+        </div>
+      {% elif question %}
+        <div class="quiz-player stack">
+          <div class="surface quiz-screen{% if not run.answered %} quiz-hidden{% endif %}">
+            {% if question.clip %}<video data-quiz-video preload="metadata" playsinline src="{{ question.clip.url }}"{% if not run.answered %} class="quiz-audio-only"{% endif %}></video>{% endif %}
+            {% if not question.clip or not run.answered %}
+              <div class="quiz-hidden-box stack">
+                {% include "components/icon.html" with path="icons/eye-off.svg" %}
+                <p>{% if question.clip %}Видеоряд скрыт до ответа{% else %}Демонстрационный раунд{% endif %}</p>
+                <p class="muted">{% if question.clip %}Видеофрагмент откроется после выбора ответа{% else %}Угадайте аниме по описанию. Для этого вопроса аудиофрагмент не добавлен.{% endif %}</p>
+              </div>
+            {% endif %}
+          </div>
+          {% if question.clip %}
+            <input class="video-seek" type="range" min="0" max="1000" value="0" step="1" data-quiz-seek aria-label="Перемотка фрагмента">
+            <div class="row spread">
+              <button class="btn secondary compact" type="button" data-quiz-play aria-label="Воспроизвести">{% include "components/icon.html" with path="icons/play.svg" %}</button>
+              <input type="range" min="0" max="1" step="0.05" value="1" data-quiz-volume aria-label="Громкость">
+              <small data-quiz-time class="muted">00:00 / 00:00</small>
+              {% if not run.answered %}<form method="post" action="{% url 'minigames:repeat' %}">{% csrf_token %}<input type="hidden" name="run" value="{{ run.pk }}"><input type="hidden" name="round" value="{{ run.round_number }}"><button class="btn secondary compact" type="submit">{% include "components/icon.html" with path="icons/reload.svg" %}Повторить (−2 очка)</button></form>{% endif %}
+            </div>
+          {% endif %}
+        </div>
+        <div class="surface account-box stack">
+          <h1>{{ question.prompt }}</h1>
+          {% if run.answered %}
+            <p class="muted">{% if run.last_answer == -1 %}Правильный ответ{% else %}Верно{% endif %} — {{ correct_answer }}</p>
+            <form method="post" action="{% url 'minigames:next' %}">
+              {% csrf_token %}<input type="hidden" name="run" value="{{ run.pk }}"><input type="hidden" name="round" value="{{ run.round_number }}"><button class="btn primary" type="submit">{% if run.round_number|add:1 == run.question_ids|length %}Посмотреть результат{% else %}Следующий раунд{% endif %}</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'minigames:answer' %}" class="stack" data-quiz-answer>
+              {% csrf_token %}<input type="hidden" name="run" value="{{ run.pk }}"><input type="hidden" name="round" value="{{ run.round_number }}">
+              <fieldset class="quiz-options">
+                <legend>Выберите вариант ответа</legend>
+                {% for index,option in options %}<label class="check-field"><input type="radio" name="answer" value="{{ index }}">{{ option }}</label>{% endfor %}
+              </fieldset>
+              <label class="field">
+                Или введите название аниме вручную
+                <input type="text" name="manual_answer" placeholder="Название аниме" maxlength="200" autocomplete="off">
+              </label>
+              <div class="row"><button class="btn primary" data-quiz-submit type="submit">Ответить</button><button class="btn secondary" type="submit" name="skip" value="1">Пропустить</button></div>
+            </form>
+          {% endif %}
+        </div>
+      {% elif run.completed %}
+        <div class="surface account-box quiz-screen">
+          <div class="quiz-hidden-box stack">
+            {% include "components/icon.html" with path="icons/trophy.svg" %}
+            <h1>{% if duel.outcome == "win" %}Вы победили{% elif duel.outcome == "loss" %}Победил соперник{% elif duel.outcome == "draw" %}Ничья{% else %}Игра завершена{% endif %}</h1>
+            <p>Правильных ответов: {{ run.correct }} из {{ run.question_ids|length }}</p>
+            <p class="badge">Очки: {{ run.score }}</p>
+            {% if duel.phase == "finished" %}
+              <p class="muted">Соперник {{ duel.opponent }} набрал {{ duel.opponent_score }} очков.</p>
+            {% elif duel.phase == "waiting_result" %}
+              <p class="muted" role="status">Ждём, когда соперник закончит игру.</p>
+            {% endif %}
+            {% if not request.user.is_authenticated %}<a class="btn secondary" href="{% url 'accounts:login' %}?next={% url 'minigames:index' %}">Войдите для сохранения следующих результатов</a>{% endif %}
+          </div>
+        </div>
+      {% elif missing_question %}
+        <div class="surface account-box quiz-screen">
+          <div class="quiz-hidden-box stack">
+            <h1>Вопрос больше недоступен</h1>
+            <p class="muted">Начните игру заново.</p>
+          </div>
+        </div>
+      {% else %}
+        <div class="surface account-box quiz-screen">
+          <div class="quiz-hidden-box stack">
+            {% include "components/icon.html" with path="icons/musical-notes.svg" %}
+            <h1>Угадай опенинг</h1>
+            <p class="muted">Проверьте знания аниме. Выберите сложность, чтобы начать.</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+    <aside class="stack quiz-sidebar">
+      <section class="surface account-box stack">
+        <h2>Лидеры</h2>
+        <ol class="quiz-leaders">
+          {% for leader in leaders %}<li><span class="badge">{{ forloop.counter }}</span><span>{{ leader.user__username }}</span><span>{{ leader.best }} очков</span></li>
+          {% empty %}<li class="muted">Результатов пока нет.</li>{% endfor %}
+        </ol>
+      </section>
+      <section class="surface account-box stack">
+        <h2>Параметры игры</h2>
+        <form method="post" action="{% url 'minigames:start' %}" class="stack">
+          {% csrf_token %}
+          <fieldset class="quiz-modes"><legend>Сложность</legend>{% for value,label in difficulties %}<label><input type="radio" name="difficulty" value="{{ value }}"{% if value == difficulty %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+          <button class="btn secondary" type="submit" name="mode" value="solo">Играть в одиночку</button>
+          {% if duel.phase != "waiting" and duel.phase != "playing" %}<button class="btn primary" type="submit" name="mode" value="duel">Найти соперника</button>{% endif %}
+        </form>
+        {% if duel.phase == "playing" %}
+          <form method="post" action="{% url 'minigames:duel_cancel' %}">
+            {% csrf_token %}
+            <button class="btn secondary" type="submit">Покинуть дуэль</button>
+          </form>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

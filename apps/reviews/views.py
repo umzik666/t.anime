@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.accounts.views import account_page
 from apps.anime.models import Anime
+from apps.core.query import contains_text
 from apps.notifications.models import Notification
 
 from .models import Comment, Review, ReviewLike
@@ -38,7 +39,7 @@ def portal(request):
     sort = request.GET.get("sort", "recent")
     rating = request.GET.get("rating", "")
     if q:
-        qs = qs.filter(Q(text__icontains=q) | Q(anime__title__icontains=q))
+        qs = qs.filter(contains_text(q, "text", "anime__title"))
     if rating in {str(number) for number in range(1, 11)}:
         qs = qs.filter(rating=int(rating))
     order = {"recent": ["-created_at"], "rating": ["-rating", "-created_at"], "likes": ["-like_count", "-created_at"]}

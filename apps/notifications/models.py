@@ -8,6 +8,7 @@ class Notification(models.Model):
         ANIME = "anime", "Аниме"
         REVIEW = "review", "Отзывы"
         SUBSCRIPTION = "subscription", "Подписка"
+        SECURITY = "security", "Безопасность"
         SYSTEM = "system", "Системные"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")

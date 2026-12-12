@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Закрытый профиль · T.Anime{% endblock %}
+{% block content %}
+<div class="container">
+  {% url 'core:home' as home_url %}
+  {% include "components/empty_state.html" with heading="Этот профиль закрыт" action_url=home_url action_label="Вернуться на главную" icon_path="icons/lock-closed.svg" %}
+</div>
+{% endblock %}

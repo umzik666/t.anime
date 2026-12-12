@@ -1,0 +1,4 @@
+<div class="surface account-stat">
+  <div class="row spread"><span>{{ label }}</span>{% if icon %}{% include "components/icon.html" with path=icon %}{% endif %}</div>
+  <div><strong>{{ value }}</strong>{% if suffix %} <small>{{ suffix }}</small>{% endif %}</div>
+</div>

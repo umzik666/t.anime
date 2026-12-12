@@ -1,0 +1,8 @@
+<article class="surface account-box stack">
+  <div class="row spread"><h3><a href="{{ review.anime.get_absolute_url }}#review-{{ review.pk }}">{{ review.anime.card_title }}</a></h3><span class="gold">★ {{ review.rating }} / 10</span></div>
+  {% if review.spoiler %}
+    <details{% if request.user.preferences.show_spoilers %} open{% endif %}><summary>Показать отзыв со спойлерами</summary><p>{{ review.text|truncatechars:240 }}</p></details>
+  {% else %}
+    <p>{{ review.text|truncatechars:240 }}</p>
+  {% endif %}
+</article>

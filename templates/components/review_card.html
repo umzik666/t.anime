@@ -1,0 +1,55 @@
+<article class="review-card" id="review-{{ review.pk }}">
+  <div class="row spread">
+    <div class="row">
+      <div class="review-avatar">{% include "components/icon.html" with path="figma/52d0631482bdce31.svg" %}</div>
+      <div>
+        <h3>{{ review.user.username }}</h3>
+        <p class="small muted">{{ review.created_at|date:"j E Y" }}</p>
+      </div>
+    </div>
+    <span class="badge review-rating">★ {{ review.rating }} / 10</span>
+  </div>
+  {% if review.spoiler %}
+    <details class="review-spoiler"{% if request.user.preferences.show_spoilers %} open{% endif %}><summary>Показать спойлер</summary>{{ review.text|linebreaks }}</details>
+  {% else %}
+    <div class="review-text">{{ review.text|linebreaks }}</div>
+  {% endif %}
+  <div class="review-actions row wrap">
+    <span class="small muted">Полезный отзыв?</span>
+    {% if request.user.is_authenticated %}
+      <form method="post" action="{% url 'reviews:like' review.pk %}">{% csrf_token %}
+        <button class="btn text compact" type="submit" name="vote" value="like">Да ({{ review.num_likes|default:"0" }})</button>
+        <button class="btn text compact" type="submit" name="vote" value="dislike">Нет{% if review.num_dislikes %} ({{ review.num_dislikes }}){% endif %}</button>
+      </form>
+      {% if request.user.pk == review.user_id %}
+        <a class="btn text compact" href="{% url 'reviews:edit' review.pk %}">Редактировать</a>
+        <button class="btn text compact" type="button" data-open-dialog="delete-review-{{ review.pk }}">Удалить</button>
+        <dialog class="modal" id="delete-review-{{ review.pk }}" aria-labelledby="delete-review-title-{{ review.pk }}">
+          <form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button></form>
+          <h2 id="delete-review-title-{{ review.pk }}">Удалить отзыв?</h2>
+          <p>Отзыв и комментарии к нему будут удалены.</p>
+          <div class="row">
+            <form method="dialog"><button class="btn secondary">Отмена</button></form>
+            <form method="post" action="{% url 'reviews:delete' review.pk %}">{% csrf_token %}<button class="btn danger">Удалить</button></form>
+          </div>
+        </dialog>
+      {% endif %}
+    {% else %}
+      <span class="small muted">Да ({{ review.num_likes|default:"0" }})</span>
+    {% endif %}
+  </div>
+  <details class="review-comments">
+    <summary>Комментарии</summary>
+    <div class="stack">
+      {% for comment in review.comments.all %}
+        <div><strong>{{ comment.user.username }}</strong><div>{{ comment.text|linebreaks }}</div></div>
+      {% empty %}<p class="muted">Комментариев пока нет.</p>{% endfor %}
+      {% if request.user.is_authenticated %}
+        <form method="post" action="{% url 'reviews:comment' review.pk %}" class="stack">{% csrf_token %}
+          <label class="field">Ваш комментарий<textarea name="text" rows="2" maxlength="2000" required></textarea></label>
+          <div><button class="btn secondary">Отправить</button></div>
+        </form>
+      {% endif %}
+    </div>
+  </details>
+</article>

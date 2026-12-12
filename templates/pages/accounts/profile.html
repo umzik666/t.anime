@@ -1,0 +1,33 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading row spread">
+  <div><h1>{{ title }}</h1><p class="muted">Управляйте персональной информацией и внешним видом вашего профиля.</p></div>
+  <a class="btn secondary compact" href="{% url 'accounts:public_profile' request.user.username %}">Публичный вид</a>
+</header>
+<div class="account-profile-edit">
+  <aside class="stack">
+    <section class="surface account-box stack">
+      <h2>Аватар</h2>
+      {% include "components/account_avatar.html" with avatar_profile=request.user.profile size="edit" %}
+      <p class="muted">JPG, PNG или WebP. Максимальный размер 2 МБ.</p>
+      <label class="btn secondary" for="{{ form.avatar.id_for_label }}">Изменить аватар</label>
+      {% if request.user.profile.avatar %}
+      <form method="post" action="{% url 'accounts:remove_avatar' %}">{% csrf_token %}<button class="btn danger" type="submit">Удалить</button></form>
+      {% endif %}
+    </section>
+    <section class="surface account-box stack">
+      <h2>Данные аккаунта</h2>
+      <p class="muted">Зарегистрирован {{ request.user.date_joined|date:request.user.preferences.date_format }}</p>
+      <p class="muted">{% if request.user.email_verified_at %}Почта подтверждена{% else %}Почта ожидает подтверждения{% endif %}</p>
+    </section>
+  </aside>
+  <form class="surface account-box stack" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <h2>Данные профиля</h2>
+    <div class="field">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
+    <div class="field"><label for="profile-email">Электронная почта</label><input id="profile-email" class="account-email" value="{{ request.user.email }}" readonly><a class="muted" href="{% url 'accounts:email_change' %}">Изменить адрес</a></div>
+    {% include "components/account_fields.html" with exclude_field="username" %}
+    <div class="row"><button class="btn primary" type="submit">Сохранить изменения</button><a class="btn secondary" href="{% url 'accounts:dashboard' %}">Отмена</a></div>
+  </form>
+</div>
+{% endblock %}

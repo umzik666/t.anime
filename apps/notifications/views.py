@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -9,6 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.accounts.forms import NotificationSettingsForm
 from apps.accounts.services import safe_next
 from apps.accounts.views import account_page
+from apps.core.query import contains_text
 
 from .models import Notification
 
@@ -19,6 +22,7 @@ def notice_context(request):
                               important=Count("pk", filter=Q(important=True)))
     category = request.GET.get("category", "")
     sort = request.GET.get("sort", "recent")
+    period = request.GET.get("period", "")
     q = request.GET.get("q", "").strip()[:100]
     if category in Notification.Category.values:
         notices = notices.filter(category=category)
@@ -27,11 +31,13 @@ def notice_context(request):
     elif category == "important":
         notices = notices.filter(important=True)
     if q:
-        notices = notices.filter(Q(title__icontains=q) | Q(body__icontains=q))
+        notices = notices.filter(contains_text(q, "title", "body"))
+    if period in {"1", "7", "30"}:
+        notices = notices.filter(created_at__gte=timezone.now() - timedelta(days=int(period)))
     notices = notices.order_by("created_at" if sort == "oldest" else "-created_at")
     return {
-        "stats": stats, "page_obj": Paginator(notices, 10).get_page(request.GET.get("page")),
-        "category": category, "sort": sort, "q": q, "categories": Notification.Category.choices,
+        "stats": stats, "page_obj": Paginator(notices, 6).get_page(request.GET.get("page")),
+        "category": category, "sort": sort, "q": q, "period": period, "categories": Notification.Category.choices,
     }
 
 

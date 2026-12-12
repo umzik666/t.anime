@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="{% static 'icons/play.svg' %}">
+  <title>{% block title %}T.Anime{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'icons/play.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/reset.css' %}">
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/typography.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block extra_css %}{% endblock %}
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</head>
+<body>
+  <a href="#content" class="skip-link">К содержимому</a>
+  {% block header %}{% include "components/header.html" %}{% endblock %}
+  <main id="content" class="site-main">
+    {% if messages %}
+      <div class="container notices" aria-live="polite">
+        {% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block footer %}{% include "components/footer.html" %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,14 @@
+<li>
+  <a class="episode-card{% if item.pk == current_episode.pk %} selected{% endif %}" href="{{ item.get_absolute_url }}{{ suffix }}"{% if item.pk == current_episode.pk %} aria-current="page"{% endif %}>
+    <span class="episode-card-index">
+      {% if item.pk == current_episode.pk %}{% include "components/icon.html" with path="figma/13e72cf8f9383d68.svg" %}{% else %}{{ item.number }}{% endif %}
+    </span>
+    <span class="episode-card-title">{{ item.number }}. {{ item.title }}<small class="muted">Хронометраж: {{ item.duration_display }}</small></span>
+    {% if item.pk == current_episode.pk %}
+      <span class="badge">Сейчас</span>
+      <span class="episode-card-progress" data-episode-progress></span>
+    {% elif item.pk == next_episode.pk %}
+      <span class="muted small">Далее</span>
+    {% endif %}
+  </a>
+</li>

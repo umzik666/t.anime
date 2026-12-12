@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ anime.title }} — T.Anime{% endblock %}
+{% block header %}{% include "components/header.html" with show_auth_buttons=True %}{% endblock %}
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/player.css' %}">
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/player.js' %}" defer></script><script src="{% static 'js/detail.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="container anime-detail">
+  <nav class="breadcrumb" aria-label="Навигация по странице">
+    <a href="{% url 'core:home' %}">Главная</a><span>/</span>
+    <a href="{% url 'anime:catalog' %}">Каталог</a><span>/</span>
+    {% with genre=anime.genres.all.0 %}
+      {% if genre %}<a href="{% url 'anime:catalog' %}?genre={{ genre.slug }}">{{ genre.name }}</a><span>/</span>{% endif %}
+    {% endwith %}
+    <span aria-current="page">{{ anime.title }}</span>
+  </nav>
+  <div class="anime-hero">
+    <div class="detail-poster">{% if anime.poster_url %}<img src="{{ anime.poster_url }}" alt="{{ anime.title }}">{% endif %}</div>
+    <div class="detail-summary">
+      <div><h1>{{ anime.title }}</h1>{% if anime.original_title %}<p>{{ anime.original_title }}</p>{% endif %}</div>
+      <div class="detail-rating row">
+        <span class="badge rating gold">{% include "components/icon.html" with path="figma/52cbd331befa98ba.svg" %}{{ anime.rating|floatformat:"-2u" }} <span class="muted">/ 10</span></span>
+        <span class="muted">({{ anime.rating_count }} оценок пользователей)</span>
+        {% if anime.popularity_rank %}<span class="muted popularity-rank">Рейтинг популярности: #{{ anime.popularity_rank }}</span>{% endif %}
+      </div>
+      <div class="row wrap">
+        <span class="badge">{{ anime.year }}</span>
+        <span class="badge">{{ anime.get_kind_display }}</span>
+        <span class="badge">{{ anime.episodes_count }} серий</span>
+        {% if anime.age_rating %}<span class="badge">{{ anime.age_rating }}</span>{% endif %}
+        {% if anime.studio %}<span class="badge">Студия: {{ anime.studio }}</span>{% endif %}
+        {% if anime.license_name %}<span class="badge">Лицензия: {{ anime.license_name }}</span>{% endif %}
+      </div>
+      <div class="row wrap">Жанры:
+        {% for genre in anime.genres.all %}<a class="badge" href="{% url 'anime:catalog' %}?genre={{ genre.slug }}">{{ genre.name }}</a>{% endfor %}
+      </div>
+      <div class="row wrap detail-actions">
+        {% if first_episode %}
+          <a class="btn primary" href="{{ first_episode.get_absolute_url }}">{% include "components/icon.html" with path="figma/09833e5079baa02a.svg" %} Смотреть аниме</a>
+        {% endif %}
+        {% url 'accounts:login' as login_url %}
+        {% if request.user.is_authenticated %}
+          <form method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
+            <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
+            <button class="btn secondary" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% include "components/icon.html" with path="figma/612df7a0951a5a70.svg" %}{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</button>
+          </form>
+        {% else %}
+          <a class="btn secondary" href="{{ login_url }}?next={{ request.path|urlencode }}">{% include "components/icon.html" with path="figma/612df7a0951a5a70.svg" %} В избранное</a>
+        {% endif %}
+        <a class="btn secondary" href="#write-review">{% include "components/icon.html" with path="figma/012664d137cfa183.svg" %} Оценить</a>
+        <a class="btn secondary" href="{% url 'collections:add' anime.slug %}">+ В коллекцию</a>
+      </div>
+      <section class="surface anime-specs">
+        <h2 class="small muted">Съёмочная команда и релиз</h2>
+        <dl>
+          <div><dt>Автор оригинала</dt><dd>{{ anime.original_author|default:"—" }}</dd></div>
+          <div><dt>Хронометраж</dt><dd>{% if anime.episode_runtime %}{{ anime.episode_runtime }} мин. серия{% else %}—{% endif %}</dd></div>
+          <div><dt>Главный режиссёр</dt><dd>{{ anime.director|default:"—" }}</dd></div>
+          <div><dt>Период трансляции</dt><dd>{{ anime.release_period|default:"—" }}</dd></div>
+          <div><dt>Композитор</dt><dd>{{ anime.composer|default:"—" }}</dd></div>
+          <div><dt>Статус релиза</dt><dd>{{ anime.get_status_display }}</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+  <div class="detail-columns">
+    <div class="detail-narrative">
+      {% if first_episode %}
+        <section class="surface anime-preview">
+          <div class="row spread muted small"><p>Быстрый плеер · серия {{ first_episode.number }}</p><p>{{ anime.translation_label }}</p></div>
+          {% include "components/video_player.html" with media_episode=first_episode poster_url=anime.backdrop_url %}
+        </section>
+      {% endif %}
+      <section class="surface synopsis">
+        <h2>Синопсис произведения</h2>
+        <div>{{ anime.description|linebreaks }}</div>
+        {% if seasons %}
+        <details class="detail-seasons" id="episodes">
+          <summary>Сезоны и серии</summary>
+          {% for season in seasons %}
+            <details>
+              <summary>Сезон {{ season.number }}{% if season.title %} · {{ season.title }}{% endif %}</summary>
+              <ol>
+                {% for episode in season.episodes.all %}
+                  <li><a href="{{ episode.get_absolute_url }}">{{ episode.number }}. {{ episode.title }}</a></li>
+                {% empty %}
+                  <li class="muted">Серии пока не добавлены.</li>
+                {% endfor %}
+              </ol>
+            </details>
+          {% endfor %}
+        </details>
+        {% endif %}
+      </section>
+    </div>
+    {% with characters=anime.characters.all %}
+      {% if characters %}
+      <aside class="surface detail-characters">
+        <h2>Ключевые персонажи</h2>
+        <ul>
+          {% for character in characters %}
+            <li>
+              <div><h3>{{ character.name }}</h3>{% if character.voice_actor %}<p>Сэйю: {{ character.voice_actor }}</p>{% endif %}</div>
+              {% if character.role %}<span class="badge">{{ character.role }}</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </aside>
+      {% endif %}
+    {% endwith %}
+  </div>
+  <section class="surface detail-reviews" id="reviews">
+    <div class="section-heading">
+      <h2>Отзывы и пользовательский рейтинг</h2><p class="small muted">Рецензий: {{ review_count|default:0 }}</p>
+      <details class="dropdown review-filter">
+        <summary class="btn text compact">Фильтры</summary>
+        <form method="get" action="#reviews" class="dropdown-menu stack">
+          <label class="field muted">Порядок отзывов
+            <select name="review_sort">
+              <option value="newest"{% if request.GET.review_sort == 'newest' %} selected{% endif %}>Сначала новые</option>
+              <option value="helpful"{% if request.GET.review_sort == 'helpful' %} selected{% endif %}>Сначала полезные</option>
+              <option value="rating"{% if request.GET.review_sort == 'rating' %} selected{% endif %}>По оценке</option>
+            </select>
+          </label>
+          <label class="check-field muted"><input type="checkbox" name="spoiler" value="hide"{% if request.GET.spoiler == 'hide' %} checked{% endif %}> Скрыть спойлеры</label>
+          <button class="btn primary" type="submit">Применить</button>
+        </form>
+      </details>
+    </div>
+    <div class="detail-rating-graph">
+      <div class="detail-rating-score">
+        <strong>{{ anime.rating|floatformat:"-2u" }}</strong><span>из 10 баллов</span><span class="gold" aria-hidden="true">★★★★★★★★★★</span>
+        <p class="muted">Всего проголосовало {{ anime.rating_count }} человек</p>
+      </div>
+      {% if rating_distribution %}
+        <div class="rating-bars">
+          {% for row in rating_distribution %}
+            <div><span>{{ row.label }} ★</span><meter value="{{ row.percentage|floatformat:'-2u' }}" min="0" max="100" aria-label="{{ row.label }} звёзд">{{ row.percentage }}%</meter><span>{{ row.percentage|floatformat:"0" }}%</span></div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="stack">
+      {% for review in reviews %}
+        {% include "components/review_card.html" with review=review %}
+      {% empty %}
+        <p class="muted">Отзывов пока нет.</p>
+      {% endfor %}
+    </div>
+    <div class="write-review" id="write-review">
+      <h3>Оставить отзыв или рецензию</h3>
+        <form method="post" action="{% url 'reviews:create' anime.slug %}" class="stack">{% csrf_token %}
+          <fieldset class="row wrap review-rating-options"{% if not request.user.is_authenticated %} disabled{% endif %}>
+            <legend>Ваша оценка (1–10)</legend>
+            {% for _ in "1234567890" %}
+              <label class="filter-chip">
+                <input type="radio" name="rating" value="{{ forloop.counter }}" required>
+                <span>{{ forloop.counter }}</span>
+              </label>
+            {% endfor %}
+          </fieldset>
+          <label class="field">
+            <textarea name="text" rows="3" maxlength="2000" aria-label="Отзыв" placeholder="Поделитесь впечатлениями о сюжете, рисовке и музыке…" data-review-text required{% if not request.user.is_authenticated %} disabled{% endif %}></textarea>
+            <span class="muted small review-counter"><output data-review-count>0</output> / 2000 символов</span>
+          </label>
+          <div class="row spread wrap">
+            <label class="check-field muted small"><input type="checkbox" name="spoiler"{% if not request.user.is_authenticated %} disabled{% endif %}> Содержит сюжетные спойлеры</label>
+            {% if request.user.is_authenticated %}
+              <button class="btn primary" type="submit">Опубликовать отзыв</button>
+            {% else %}
+              <a class="btn primary" href="{{ login_url }}?next={{ request.path|urlencode }}%23write-review">Войти, чтобы оставить отзыв</a>
+            {% endif %}
+          </div>
+        </form>
+    </div>
+  </section>
+  {% if related %}
+    <section>
+      <div class="section-heading"><h2>Похожие аниме</h2><a class="btn text" href="{% url 'anime:catalog' %}">Смотреть каталог {% include "components/icon.html" with path="figma/1eaa97c3c9d78ea8.svg" %}</a></div>
+      <div class="anime-grid five">{% for item in related %}{% include "components/anime_card.html" with item=item %}{% endfor %}</div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

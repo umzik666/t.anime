@@ -2,6 +2,9 @@ from django.contrib.auth.signals import user_logged_in
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
+from django.urls import reverse
+
+from apps.notifications.models import Notification
 
 from .models import LoginHistory, Profile, User, UserSession, UserSettings
 from .services import request_ip
@@ -27,6 +30,13 @@ def track_login(sender, request, user, **kwargs):
         session_id=request.session.session_key,
         defaults={"user": user, **metadata},
     )
+    preferences = getattr(user, "preferences", None)
+    if preferences and preferences.notify_security:
+        Notification.objects.create(
+            user=user, category=Notification.Category.SECURITY,
+            title="Вход в аккаунт", body="Проверьте активные сеансы, если этот вход вам незнаком.",
+            link=reverse("accounts:devices"), important=True,
+        )
 
 
 @receiver(post_delete, sender=Profile)

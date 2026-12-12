@@ -1,0 +1,18 @@
+<nav class="surface account-nav" aria-label="Навигация аккаунта">
+  <p class="account-nav-label muted">Навигация аккаунта</p>
+  {% include "components/account_nav_link.html" with nav="dashboard" route="accounts:dashboard" label="Обзор" icon="icons/apps.svg" %}
+  {% include "components/account_nav_link.html" with nav="profile" route="accounts:profile" label="Мой профиль" icon="icons/person.svg" %}
+  {% include "components/account_nav_link.html" with nav="favorites" route="accounts:favorites" label="Избранное" icon="icons/bookmark.svg" %}
+  {% include "components/account_nav_link.html" with nav="history" route="accounts:history" label="Просмотрено" icon="icons/time.svg" %}
+  {% include "components/account_nav_link.html" with nav="continue" route="accounts:continue" label="Продолжить просмотр" icon="icons/play.svg" %}
+  {% include "components/account_nav_link.html" with nav="collections" route="collections:index" label="Мои списки" icon="icons/list.svg" %}
+  {% include "components/account_nav_link.html" with nav="reviews" route="reviews:mine" label="Мои отзывы" icon="icons/chatbubble-ellipses.svg" %}
+  {% include "components/account_nav_link.html" with nav="settings" route="accounts:settings" label="Настройки" icon="icons/settings.svg" %}
+  {% include "components/account_nav_link.html" with nav="security" route="accounts:security" label="Безопасность" icon="icons/shield.svg" %}
+  {% include "components/account_nav_link.html" with nav="notifications" route="notifications:index" label="Уведомления" icon="icons/notifications.svg" %}
+  <p class="account-nav-label muted">Премиум и платежи</p>
+  {% include "components/account_nav_link.html" with nav="subscriptions" route="subscriptions:index" label="T+ Подписка" icon="icons/card.svg" %}
+  <form class="account-nav-exit" method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}<button class="account-nav-link" type="submit">{% include "components/icon.html" with path="icons/log-out.svg" %}Выход из аккаунта</button>
+  </form>
+</nav>

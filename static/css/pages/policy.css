@@ -1,0 +1,23 @@
+.account-deleted { display: grid; justify-items: center; padding-top: 63px; }
+.account-deleted-card { width: 540px; min-height: 585px; display: flex; flex-direction: column; align-items: center; padding: 65px 49px 48px; text-align: center; color: var(--brand-200); }
+.account-deleted-card > .icon { width: 48px; height: 48px; margin-bottom: 58px; }
+.account-deleted-card h1 { margin-bottom: 34px; color: var(--light-50); }
+.account-deleted-card p { max-width: 417px; }
+.account-deleted-card .account-deleted-note { margin: 20px 0 0; padding: 16px; color: var(--light-300); }
+.account-deleted-card .btn { display: flex; align-self: stretch; margin-top: auto; }
+.policy { display: grid; gap: 16px; padding-top: 52px; }
+.policy-heading { display: grid; gap: 12px; margin-bottom: 16px; }
+.policy-heading .row { gap: 10px; }
+.policy-heading .icon { width: 20px; height: 20px; }
+.policy-section { display: grid; align-content: start; gap: 16px; padding: 24px; color: var(--brand-200); }
+.policy-section h2 { display: flex; align-items: center; gap: 12px; min-height: 34px; color: var(--light-50); }
+.policy-section h3 { color: var(--light-50); font-size: var(--body-size); }
+.policy-number { display: grid; place-items: center; min-width: 34px; height: 34px; border-radius: 8px; background: var(--background-700); }
+.policy-table { width: 100%; border-collapse: collapse; text-align: left; }
+.policy-table :is(th, td) { padding: 16px 12px; border: 1px solid var(--background-700); }
+.policy-table thead { color: var(--light-50); background: var(--background-700); font-family: var(--font-heading); }
+.policy-table th:first-child { width: 18%; }
+.policy-table th:last-child { width: 20%; }
+.policy-security { display: grid; gap: 4px; padding: 16px; border-radius: var(--radius); background: var(--background-700); }
+.policy-list { display: grid; gap: 12px; padding-inline-start: 24px; }
+.policy-section a { color: var(--light-50); text-decoration: underline; }

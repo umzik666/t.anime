@@ -1,0 +1,51 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<header class="account-heading"><h1>Мои отзывы</h1><p class="muted">Все опубликованные рецензии и оценки аниме.</p></header>
+<div class="account-stats">
+  {% include "components/account_stat.html" with label="Отзывы" value=stats.review_count icon="icons/chatbubble.svg" %}
+  {% include "components/account_stat.html" with label="Средняя оценка" value=stats.average|default_if_none:"—"|floatformat:"1" icon="icons/star.svg" %}
+  {% include "components/account_stat.html" with label="Получено лайков" value=stats.likes icon="icons/thumbs-up.svg" %}
+  {% include "components/account_stat.html" with label="Ответов зрителей" value=stats.comments icon="icons/chatbubble-ellipses.svg" %}
+</div>
+<form class="surface account-box account-filter" method="get">
+  <input name="q" aria-label="Поиск по отзывам" value="{{ q }}" placeholder="Поиск по отзывам…">
+  <select name="rating" aria-label="Оценка"><option value="">Все оценки</option>{% for number in ratings %}<option value="{{ number }}"{% if rating == number %} selected{% endif %}>{{ number }} / 10</option>{% endfor %}</select>
+  <select name="sort" aria-label="Сортировка"><option value="recent">Сначала новые</option><option value="rating"{% if sort == 'rating' %} selected{% endif %}>По оценке</option><option value="likes"{% if sort == 'likes' %} selected{% endif %}>По лайкам</option></select>
+  <button class="btn secondary" type="submit">Найти</button>
+</form>
+{% for entry in page_obj %}
+<article class="surface account-box account-review">
+  {% if entry.anime.poster_url %}<a href="{{ entry.anime.get_absolute_url }}"><img class="account-review-poster" src="{{ entry.anime.poster_url }}" alt="" loading="lazy"></a>{% endif %}
+  <div class="stack">
+    <div class="row spread">
+      <h2><a href="{{ entry.anime.get_absolute_url }}#review-{{ entry.pk }}">{{ entry.anime.title }}</a></h2>
+      <span class="badge gold">★ {{ entry.rating }} / 10</span>
+    </div>
+    {% if entry.spoiler %}<span class="badge">Спойлеры</span>{% endif %}
+    <p class="account-review-text">{{ entry.text|linebreaksbr }}</p>
+    <div class="row spread wrap">
+      <span class="muted">{{ entry.created_at|date:request.user.preferences.date_format }} · {{ entry.like_count }} лайков · {{ entry.comment_count }} ответов</span>
+      <div class="row"><a class="btn secondary compact" href="{% url 'reviews:edit' entry.pk %}">Редактировать</a><a class="btn danger compact" href="{% url 'reviews:delete' entry.pk %}">Удалить</a></div>
+    </div>
+  </div>
+</article>
+{% empty %}
+  {% url 'anime:catalog' as catalog_url %}
+  {% include "components/empty_state.html" with heading="Отзывов пока нет" text="Оставьте свой первый отзыв на странице аниме." action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/chatbubble.svg" %}
+{% endfor %}
+{% include "components/pagination.html" %}
+{% if form or deletion %}
+  {% url 'reviews:mine' as cancel_url %}
+  <div class="account-dialog-overlay">
+    <dialog open class="modal account-dialog" data-active-dialog data-close-url="{{ cancel_url }}" aria-labelledby="review-modal-title">
+      <h2 id="review-modal-title">{% if deletion %}Удалить отзыв?{% else %}Редактировать отзыв{% endif %}</h2>
+      {% if deletion %}<p class="muted">Отзыв на «{{ deletion.anime.title }}» и обсуждение будут удалены.</p>{% else %}<p class="muted">{{ review.anime.title }}</p>{% endif %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        {% if form %}{% include "components/account_fields.html" %}{% endif %}
+        <div class="row"><button class="btn {% if deletion %}danger{% else %}primary{% endif %}" type="submit">{% if deletion %}Удалить отзыв{% else %}Сохранить отзыв{% endif %}</button><a class="btn secondary" href="{{ cancel_url }}">Отмена</a></div>
+      </form>
+    </dialog>
+  </div>
+{% endif %}
+{% endblock %}

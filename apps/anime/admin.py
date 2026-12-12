@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Anime, Character, Episode, Favorite, Genre, Season, Studio
+from .models import Anime, Character, Episode, EpisodeSource, Favorite, Genre, Season, Studio
 
 
 @admin.register(Anime)
@@ -28,12 +28,18 @@ class SeasonAdmin(admin.ModelAdmin):
     inlines = (EpisodeInline,)
 
 
+class EpisodeSourceInline(admin.TabularInline):
+    model = EpisodeSource
+    extra = 0
+
+
 @admin.register(Episode)
 class EpisodeAdmin(admin.ModelAdmin):
     list_display = ("title", "season", "number", "duration")
     list_select_related = ("season__anime",)
     search_fields = ("title", "season__anime__title")
     autocomplete_fields = ("season",)
+    inlines = (EpisodeSourceInline,)
 
 
 admin.site.register((Character, Genre, Studio, Favorite))

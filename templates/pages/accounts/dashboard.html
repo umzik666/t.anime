@@ -1,0 +1,97 @@
+{% extends "pages/account_base.html" %}
+{% block account_content %}
+<div class="account-dashboard stack">
+  <section class="surface account-profile-header">
+    {% include "components/account_avatar.html" with avatar_profile=request.user.profile size="dashboard" %}
+    <div class="account-profile-copy">
+      <h1>{{ request.user.profile.name }} <small class="muted">(@{{ request.user.username }})</small>{% if subscription %} <span class="badge">T+</span>{% endif %}</h1>
+      <p class="row wrap"><span class="account-email">{{ request.user.email }}</span><span class="muted">Регистрация {{ request.user.date_joined|date:request.user.preferences.date_format }}</span></p>
+    </div>
+    <a class="btn secondary compact" href="{% url 'accounts:profile' %}">Редактировать профиль</a>
+  </section>
+
+  <div class="account-stats">
+    {% include "components/account_stat.html" with label="Просмотрено аниме" value=stats.completed_anime icon="icons/film.svg" suffix="тайтлов" %}
+    {% include "components/account_stat.html" with label="Просмотрено серий" value=stats.completed_episodes icon="icons/play.svg" suffix="серий" %}
+    {% include "components/account_stat.html" with label="В избранном" value=stats.favorites icon="icons/bookmark.svg" suffix="тайтлов" %}
+    {% include "components/account_stat.html" with label="Отзывы и оценки" value=stats.reviews icon="icons/chatbubble.svg" suffix="рецензий" %}
+  </div>
+
+  <section class="account-section stack">
+    <h2 class="account-dashboard-line">Продолжить просмотр</h2>
+    {% if recent %}
+      {% with anime=recent.episode.season.anime %}
+        <article class="surface dashboard-resume">
+          {% if anime.poster_url %}<img src="{{ anime.poster_url }}" alt="" loading="lazy">{% endif %}
+          <div class="stack">
+            <div class="row spread">
+              <span class="badge">Сезон {{ recent.episode.season.number }}</span>
+              {% if recent.duration %}<span class="muted">{% widthratio recent.position recent.duration 100 %}%</span>{% endif %}
+            </div>
+            <h3><a href="{{ anime.get_absolute_url }}">{{ anime.title }}</a></h3>
+            <p class="muted">Серия {{ recent.episode.number }} · {{ recent.episode.title }}</p>
+            {% if recent.duration %}<progress value="{{ recent.position }}" max="{{ recent.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
+            <div><a class="btn primary compact" href="{{ recent.episode.get_absolute_url }}">{% include "components/icon.html" with path="icons/play.svg" %} Продолжить просмотр</a></div>
+          </div>
+        </article>
+      {% endwith %}
+    {% else %}
+      {% url 'anime:catalog' as catalog_url %}
+      {% include "components/empty_state.html" with heading="Здесь появятся незавершённые серии" action_url=catalog_url action_label="Открыть каталог" icon_path="icons/play.svg" %}
+    {% endif %}
+  </section>
+
+  <div class="account-dashboard-bottom">
+    <section class="stack">
+      <header class="row spread account-dashboard-line"><h2>История просмотров</h2><a class="btn text compact" href="{% url 'accounts:history' %}">Недавние →</a></header>
+      {% if history_items %}
+        <div class="surface dashboard-history">
+          {% for entry in history_items %}
+            {% with anime=entry.episode.season.anime %}
+              <article class="dashboard-history-row">
+                {% if anime.poster_url %}<img src="{{ anime.poster_url }}" alt="" loading="lazy">{% endif %}
+                <div>
+                  <h3><a href="{{ entry.episode.get_absolute_url }}">{{ anime.card_title }}</a></h3>
+                  <p class="muted">Сезон {{ entry.episode.season.number }}, серия {{ entry.episode.number }}</p>
+                  <small class="muted">{{ entry.updated_at|date:request.user.preferences.date_format }} · {{ entry.updated_at|time:"H:i" }}</small>
+                </div>
+                <div class="dashboard-history-rating">
+                  <p class="gold">★ {{ anime.rating|floatformat:"-2" }} / 10</p>
+                  <small class="muted">{% if entry.completed %}Просмотрено полностью{% else %}В процессе{% endif %}</small>
+                </div>
+              </article>
+            {% endwith %}
+          {% endfor %}
+        </div>
+      {% else %}
+        {% include "components/empty_state.html" with heading="История пока пуста" icon_path="icons/time.svg" %}
+      {% endif %}
+    </section>
+
+    <div class="stack">
+      <section class="surface account-box dashboard-plus stack">
+        <div class="row spread"><h2>Подписка T+</h2><span class="badge">{% if subscription %}Активна{% else %}Тестовый режим{% endif %}</span></div>
+        {% if subscription %}
+          <p class="row spread"><span class="muted">Тариф</span><span>{{ subscription.plan.name }}</span></p>
+          <p class="row spread"><span class="muted">Доступ до</span><span>{{ subscription.ends_at|date:request.user.preferences.date_format }}</span></p>
+          {% if payment_method %}<p class="row spread"><span class="muted">Способ оплаты</span><span>{{ payment_method.get_brand_display }}</span></p>{% endif %}
+        {% else %}
+          <p class="muted">Активируйте тестовый тариф, чтобы проверить управление подпиской и историю платежей.</p>
+        {% endif %}
+        <a class="btn secondary" href="{% url 'subscriptions:index' %}">Управлять подпиской</a>
+      </section>
+      <section class="surface account-box stack">
+        <h2>Последние отзывы</h2>
+        {% if latest_review %}
+          <h3><a href="{{ latest_review.anime.get_absolute_url }}#reviews">{{ latest_review.anime.card_title }}</a></h3>
+          <div class="row spread"><span class="gold">★ {{ latest_review.rating }} / 10</span><span class="muted">Лайков: {{ review_likes }}</span></div>
+          <p class="muted">{{ latest_review.text|truncatechars:180 }}</p>
+        {% else %}
+          <p class="muted">Опубликованных отзывов пока нет.</p>
+        {% endif %}
+        <a class="btn text compact" href="{% url 'reviews:mine' %}">Мои отзывы →</a>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

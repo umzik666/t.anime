@@ -57,7 +57,8 @@ def add_method(request):
         with transaction.atomic():
             User.objects.select_for_update().get(pk=request.user.pk)
             methods = DemoPaymentMethod.objects.filter(user=request.user)
-            methods.get_or_create(brand=form.cleaned_data["brand"], defaults={"primary": not methods.exists()})
+            methods.get_or_create(user=request.user, brand=form.cleaned_data["brand"],
+                                  defaults={"primary": not methods.exists()})
         messages.success(request, "Тестовый способ оплаты добавлен.")
         return redirect("subscriptions:index")
     return billing(request, "Добавление способа оплаты", tab="method", form=form)

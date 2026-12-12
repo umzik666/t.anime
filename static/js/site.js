@@ -1,0 +1,48 @@
+document.addEventListener("click", (event) => {
+  const opener = event.target.closest("[data-open-dialog]");
+  if (opener) {
+    const dialog = document.getElementById(opener.dataset.openDialog);
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+  }
+
+  if (event.target instanceof HTMLDialogElement && event.target.open) {
+    const { top, right, bottom, left } = event.target.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      event.target.close();
+    }
+  }
+
+  document.querySelectorAll("details.dropdown[open]").forEach((dropdown) => {
+    if (!dropdown.contains(event.target)) dropdown.open = false;
+  });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const dropdown = event.target.closest("details.dropdown[open]");
+  if (dropdown) {
+    dropdown.open = false;
+    dropdown.querySelector("summary")?.focus();
+  }
+});
+
+document.querySelectorAll("[data-submit-on-change]").forEach((field) => {
+  field.addEventListener("change", () => field.form?.requestSubmit());
+});
+
+document.querySelectorAll("details[data-expand-selected]").forEach((details) => {
+  if (details.querySelector("input:checked")) details.open = true;
+});
+
+document.querySelectorAll("[data-clear-group]").forEach((all) => {
+  const fields = [...all.form.elements].filter((field) => field.name === all.dataset.clearGroup);
+  all.addEventListener("change", () => {
+    if (all.checked) fields.forEach((field) => { field.checked = false; });
+    else all.checked = !fields.some((field) => field.checked);
+  });
+  fields.forEach((field) => {
+    field.addEventListener("change", () => {
+      all.checked = !fields.some((choice) => choice.checked);
+    });
+  });
+});
