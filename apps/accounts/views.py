@@ -91,10 +91,10 @@ def profile(request):
             form.add_error(None, "Это имя пользователя или телефон уже используются.")
             if own_profile.avatar.name and own_profile.avatar.name != existing_avatar:
                 own_profile.avatar.storage.delete(own_profile.avatar.name)
-                own_profile.avatar.name = existing_avatar
         else:
             messages.success(request, "Изменения сохранены.")
             return redirect("accounts:profile")
+    own_profile.avatar = existing_avatar
     return account_page(request, "profile", title="Редактирование профиля", nav="profile", form=form)
 
 

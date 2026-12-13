@@ -3,7 +3,7 @@
 {% url 'anime:catalog' as catalog_url %}
 {% url 'anime:genres' as genres_url %}
 {% url 'minigames:index' as quiz_url %}
-<header class="site-header{% if show_auth_buttons %} auth-navigation{% endif %}">
+<header class="site-header{% if tall_header %} site-header-tall{% endif %}{% if not request.user.is_authenticated %} site-header-guest{% endif %}">
   <div class="container header-inner">
     <a class="wordmark" href="{{ home_url }}">T.Anime</a>
     <nav class="header-nav" aria-label="Основная навигация">
@@ -32,12 +32,10 @@
         </details>
       {% else %}
         {% url 'accounts:login' as login_url %}
-        {% if show_auth_buttons %}
-          <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
-          <a class="btn primary header-register" href="{% url 'accounts:register' %}">Регистрация</a>
-        {% endif %}
-        <a href="{{ login_url }}" class="header-person" aria-label="Войти">
-          <img src="{% static 'figma/2b750ea145e6d680.svg' %}" alt="">
+        <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
+        <a class="btn primary header-register" href="{% url 'accounts:register' %}">Регистрация</a>
+        <a href="{{ login_url }}" class="header-person" aria-label="Вход в аккаунт">
+          <img src="{% static 'figma/1a5b00aa26bb3b81.svg' %}" alt="">
         </a>
       {% endif %}
     </div>

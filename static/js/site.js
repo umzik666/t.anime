@@ -18,9 +18,11 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
+  if (event.key !== "Escape" || event.defaultPrevented) return;
   const dropdown = event.target.closest("details.dropdown[open]");
   if (dropdown) {
+    const select = event.target.closest("select");
+    if (select && CSS.supports("selector(:open)") && select.matches(":open")) return;
     dropdown.open = false;
     dropdown.querySelector("summary")?.focus();
   }

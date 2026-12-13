@@ -112,8 +112,14 @@ class ProfileForm(forms.ModelForm):
         fields = ["display_name", "bio", "country", "avatar", "favorite_genres", "public", "show_join_date", "show_online"]
         widgets = {
             "bio": forms.Textarea(attrs={"rows": 5}),
-            "avatar": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "avatar": forms.FileInput(attrs={
+                "accept": "image/jpeg,image/png,image/webp",
+                "form": "profile-form",
+                "data-profile-avatar": "",
+            }),
+            "favorite_genres": forms.CheckboxSelectMultiple,
         }
+        help_texts = {"avatar": "JPG, PNG или WebP. Максимальный размер 2 МБ."}
 
     def __init__(self, user, *args, **kwargs):
         self.user = user
@@ -123,12 +129,18 @@ class ProfileForm(forms.ModelForm):
 
     def clean_username(self):
         username = self.cleaned_data["username"] or self.user.username
+        if username == self.user.username:
+            return username
+        User._meta.get_field("username").run_validators(username)
         if User.matching_username(username).exclude(pk=self.user.pk).exists():
             raise forms.ValidationError("Это имя уже занято.")
         return username
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"]
+        if phone == self.user.phone:
+            return phone
+        User._meta.get_field("phone").run_validators(phone)
         if phone and User.objects.exclude(pk=self.user.pk).filter(phone=phone).exists():
             raise forms.ValidationError("Этот телефон уже используется.")
         return phone

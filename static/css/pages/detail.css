@@ -1,4 +1,10 @@
-.anime-detail { display: grid; gap: 40px; padding-top: 38px; }
+.anime-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  padding-top: 38px;
+  overflow-wrap: anywhere;
+}
 .anime-hero { display: grid; grid-template-columns: minmax(186px, 262fr) minmax(0, 834fr); gap: 24px; align-items: start; }
 .detail-poster { height: 383px; overflow: hidden; background: var(--background-800); border-radius: var(--radius); }
 .detail-poster img { width: 100%; height: 100%; object-fit: cover; }
@@ -38,7 +44,7 @@
 .detail-characters li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-block: 10px; border-top: 1px solid var(--background-700); }
 .detail-characters h3 { font-size: var(--body-size); }
 .detail-characters p { font-size: var(--small-size); }
-.detail-reviews { padding: 24px; display: grid; gap: 16px; }
+.detail-reviews { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .detail-reviews .section-heading { justify-content: flex-start; gap: 20px; margin-bottom: 0; }
 .detail-rating-graph { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 24px; align-items: center; min-height: 192px; }
 .detail-rating-score { display: flex; flex-direction: column; align-items: center; text-align: center; }

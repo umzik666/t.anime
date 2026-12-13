@@ -9,8 +9,14 @@
     <section class="surface account-box stack">
       <h2>Аватар</h2>
       {% include "components/account_avatar.html" with avatar_profile=request.user.profile size="edit" %}
-      <p class="muted">JPG, PNG или WebP. Максимальный размер 2 МБ.</p>
-      <label class="btn secondary" for="{{ form.avatar.id_for_label }}">Изменить аватар</label>
+      <p class="muted" id="{{ form.avatar.auto_id }}_helptext">{{ form.avatar.help_text }}</p>
+      <label class="btn secondary profile-avatar-upload">
+        {{ form.avatar }}
+        {% include "components/icon.html" with path="icons/cloud-upload.svg" %}
+        <span>Изменить аватар</span>
+      </label>
+      <p class="muted small" data-profile-avatar-filename role="status"></p>
+      {{ form.avatar.errors }}
       {% if request.user.profile.avatar %}
       <form method="post" action="{% url 'accounts:remove_avatar' %}">{% csrf_token %}<button class="btn danger" type="submit">Удалить</button></form>
       {% endif %}
@@ -21,12 +27,27 @@
       <p class="muted">{% if request.user.email_verified_at %}Почта подтверждена{% else %}Почта ожидает подтверждения{% endif %}</p>
     </section>
   </aside>
-  <form class="surface account-box stack" method="post" enctype="multipart/form-data">
+  <form id="profile-form" class="surface account-box stack" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <h2>Данные профиля</h2>
+    {{ form.non_field_errors }}
     <div class="field">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
     <div class="field"><label for="profile-email">Электронная почта</label><input id="profile-email" class="account-email" value="{{ request.user.email }}" readonly><a class="muted" href="{% url 'accounts:email_change' %}">Изменить адрес</a></div>
-    {% include "components/account_fields.html" with exclude_field="username" %}
+    {% for field in form %}
+      {% if field.name == 'favorite_genres' %}
+        <fieldset class="profile-genres"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+          <legend>{{ field.label|capfirst }}</legend>
+          <div class="profile-genre-chips">
+            {% for choice in field %}
+              <label class="profile-genre-chip">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+            {% endfor %}
+          </div>
+          {{ field.errors }}
+        </fieldset>
+      {% elif field.name != 'username' and field.name != 'avatar' %}
+        {% include "components/account_field.html" %}
+      {% endif %}
+    {% endfor %}
     <div class="row"><button class="btn primary" type="submit">Сохранить изменения</button><a class="btn secondary" href="{% url 'accounts:dashboard' %}">Отмена</a></div>
   </form>
 </div>

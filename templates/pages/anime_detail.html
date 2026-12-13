@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ anime.title }} — T.Anime{% endblock %}
-{% block header %}{% include "components/header.html" with show_auth_buttons=True %}{% endblock %}
+{% block header %}{% include "components/header.html" with tall_header=True %}{% endblock %}
 {% block extra_css %}
   <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}">
   <link rel="stylesheet" href="{% static 'css/pages/player.css' %}">

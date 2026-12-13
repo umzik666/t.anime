@@ -1,16 +1,21 @@
 import re
 from datetime import UTC, datetime, timedelta
+from io import BytesIO
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import pyotp
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.contrib.sessions.models import Session
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from apps.accounts.models import EmailChallenge, LoginHistory, UserSession
+from apps.anime.models import Genre
 
 
 @override_settings(
@@ -204,6 +209,39 @@ class AccountFlowTests(TestCase):
         self.assertEqual(public.context["tab"], "lists")
         self.assertNotContains(public, "Избранное аниме")
         self.assertNotContains(public, "Рецензии и отзывы")
+
+    def test_profile_uploads_avatar_and_saves_multiple_genres(self):
+        self.client.force_login(self.user)
+        fantasy = Genre.objects.create(slug="fantasy", title="Фэнтези")
+        drama = Genre.objects.create(slug="drama", title="Драма")
+        image = BytesIO()
+        Image.new("RGB", (8, 8), "white").save(image, format="PNG")
+        profile_url = reverse("accounts:profile")
+        with TemporaryDirectory() as upload_dir, self.settings(MEDIA_ROOT=upload_dir):
+            response = self.client.post(profile_url, {
+                "username": self.user.username,
+                "public": "on",
+                "favorite_genres": [str(fantasy.pk), str(drama.pk)],
+                "avatar": SimpleUploadedFile("avatar.png", image.getvalue(), content_type="image/png"),
+            })
+            self.assertRedirects(response, profile_url, fetch_redirect_response=False)
+            self.user.profile.refresh_from_db()
+            self.assertSetEqual(set(self.user.profile.favorite_genres.all()), {fantasy, drama})
+            with self.user.profile.avatar.open("rb") as avatar:
+                with Image.open(avatar) as saved_image:
+                    self.assertEqual(saved_image.format, "WEBP")
+                    self.assertEqual(saved_image.size, (8, 8))
+            saved_url = self.user.profile.avatar.url
+            invalid_edit = self.client.post(profile_url, {
+                "username": "имя с пробелами",
+                "phone": "123",
+                "avatar": SimpleUploadedFile("replacement.png", image.getvalue(), content_type="image/png"),
+            })
+            self.assertTrue(invalid_edit.context["form"].has_error("username"))
+            self.assertTrue(invalid_edit.context["form"].has_error("phone"))
+            self.assertContains(invalid_edit, saved_url)
+            self.user.profile.refresh_from_db()
+            self.assertEqual(self.user.profile.avatar.url, saved_url)
 
     def test_account_deletion_requires_password_and_removes_sessions(self):
         self.client.force_login(self.user)

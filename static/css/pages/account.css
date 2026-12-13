@@ -5,7 +5,7 @@
   align-items: start;
 }
 .account-public-layout { display: block; }
-.account-main { padding-top: 16px; gap: 24px; }
+.account-main { min-width: 0; padding-top: 16px; gap: 24px; overflow-wrap: anywhere; }
 .account-main .row > .icon { max-width: 20px; max-height: 20px; object-fit: contain; }
 .account-nav { display: grid; gap: 4px; padding: 16px 12px; }
 .account-nav-label { font-size: var(--small-size); padding: 0 8px; margin: 2px 0 6px; }
@@ -89,6 +89,51 @@
 .account-profile-edit { display: grid; gap: 24px; grid-template-columns: minmax(175px, 245px) minmax(0, 1fr); }
 .account-profile-edit input, .account-profile-edit textarea { width: 100%; }
 .account-profile-edit input[type="checkbox"] { width: 16px; }
+.profile-avatar-upload, .profile-genre-chip { position: relative; cursor: pointer; }
+.profile-avatar-upload > input, .profile-genre-chip > input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.profile-avatar-upload:has(:focus-visible), .profile-genre-chip > input:focus-visible + span {
+  outline: 2px solid var(--brand-300);
+  outline-offset: 3px;
+}
+[data-profile-avatar-filename]:empty { position: absolute; }
+.profile-genres { min-width: 0; padding: 0; border: 0; }
+.profile-genres legend { margin-bottom: 8px; }
+.profile-genre-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-genre-chip { min-width: 0; }
+.profile-genre-chip > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--brand-400);
+  border-radius: var(--radius);
+  background: var(--background-900);
+}
+.profile-genre-chip > span::before {
+  content: "";
+  flex: 0 0 8px;
+  height: 5px;
+  border: solid transparent;
+  border-width: 0 0 1px 1px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.profile-genre-chip:hover > span { background: var(--background-700); }
+.profile-genre-chip > input:checked + span {
+  border-color: var(--brand-300);
+  background: var(--brand-500);
+  color: var(--light-50);
+}
+.profile-genre-chip > input:checked + span::before { border-color: currentColor; }
 .account-layout :is(input, select, textarea), .auth-panel :is(input, select, textarea) { background-color: var(--background-900); }
 .account-layout .field input, .account-layout .field textarea, .auth-panel .field input { width: 100%; }
 .account-progress-row { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 14px; }

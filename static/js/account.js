@@ -8,6 +8,14 @@ document.querySelectorAll(".account-password-toggle").forEach((button) => {
   });
 });
 
+const profileAvatar = document.querySelector("[data-profile-avatar]");
+const profileAvatarFilename = document.querySelector("[data-profile-avatar-filename]");
+if (profileAvatar && profileAvatarFilename) {
+  profileAvatar.addEventListener("change", () => {
+    profileAvatarFilename.textContent = profileAvatar.files[0]?.name || "";
+  });
+}
+
 document.querySelectorAll("dialog[data-active-dialog]").forEach((dialog) => {
   dialog.removeAttribute("open");
   dialog.showModal();
