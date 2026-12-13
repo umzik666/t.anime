@@ -51,7 +51,7 @@
               <div class="quiz-hidden-box stack">
                 {% include "components/icon.html" with path="icons/eye-off.svg" %}
                 <p>{% if question.clip %}Видеоряд скрыт до ответа{% else %}Демонстрационный раунд{% endif %}</p>
-                <p class="muted">{% if question.clip %}Видеофрагмент откроется после выбора ответа{% else %}Угадайте аниме по описанию. Для этого вопроса аудиофрагмент не добавлен.{% endif %}</p>
+                <p class="muted">{% if question.clip %}Видеофрагмент откроется после ответа{% else %}Угадайте аниме по описанию. Для этого вопроса аудиофрагмент не добавлен.{% endif %}</p>
               </div>
             {% endif %}
           </div>
@@ -68,22 +68,19 @@
         <div class="surface account-box stack">
           <h1>{{ question.prompt }}</h1>
           {% if run.answered %}
-            <p class="muted">{% if run.last_answer == -1 %}Правильный ответ{% else %}Верно{% endif %} — {{ correct_answer }}</p>
+            <p class="muted" role="status">{% if run.answer_correct %}Верно{% else %}Правильный ответ{% endif %} — {{ correct_answer }}</p>
             <form method="post" action="{% url 'minigames:next' %}">
               {% csrf_token %}<input type="hidden" name="run" value="{{ run.pk }}"><input type="hidden" name="round" value="{{ run.round_number }}"><button class="btn primary" type="submit">{% if run.round_number|add:1 == run.question_ids|length %}Посмотреть результат{% else %}Следующий раунд{% endif %}</button>
             </form>
           {% else %}
             <form method="post" action="{% url 'minigames:answer' %}" class="stack" data-quiz-answer>
               {% csrf_token %}<input type="hidden" name="run" value="{{ run.pk }}"><input type="hidden" name="round" value="{{ run.round_number }}">
-              <fieldset class="quiz-options">
-                <legend>Выберите вариант ответа</legend>
-                {% for index,option in options %}<label class="check-field"><input type="radio" name="answer" value="{{ index }}">{{ option }}</label>{% endfor %}
-              </fieldset>
-              <label class="field">
-                Или введите название аниме вручную
-                <input type="text" name="manual_answer" placeholder="Название аниме" maxlength="200" autocomplete="off">
-              </label>
-              <div class="row"><button class="btn primary" data-quiz-submit type="submit">Ответить</button><button class="btn secondary" type="submit" name="skip" value="1">Пропустить</button></div>
+              <label for="quiz-title">Введите название</label>
+              <div class="quiz-answer-controls">
+                <input id="quiz-title" type="text" name="manual_answer" placeholder="Название аниме" maxlength="{{ answer_max_length }}" autocomplete="off" required>
+                <button class="btn primary" data-quiz-submit type="submit">Ответить</button>
+              </div>
+              <div><button class="btn text compact" type="submit" name="skip" value="1" formnovalidate>Пропустить</button></div>
             </form>
           {% endif %}
         </div>

@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.accounts.services import request_ip, reserve_attempt
 
 from .duels import duel_status, enter_queue
-from .models import Difficulty, GameQuestion, GameRun, GameScore
+from .models import ANSWER_MAX_LENGTH, Difficulty, GameQuestion, GameRun, GameScore
 
 
 ROUND_LIMITS = {Difficulty.EASY: 30, Difficulty.STANDARD: 20, Difficulty.HARD: 12}
@@ -62,8 +62,8 @@ def index(request):
         "title": "Угадай опенинг", "run": run, "duel": duel, "question": question, "remaining": remaining,
         "missing_question": can_play and not question,
         "leaders": leaders(difficulty), "difficulty": difficulty, "difficulties": Difficulty.choices,
-        "correct_answer": question.options[question.correct_index] if question and run.answered else "",
-        "options": enumerate(question.options) if question else (),
+        "correct_answer": question.answer if question and run.answered else "",
+        "answer_max_length": ANSWER_MAX_LENGTH,
     })
 
 
@@ -122,7 +122,7 @@ def cancel(request):
 def round_question(run):
     if run.round_number >= len(run.question_ids):
         return None
-    return GameQuestion.objects.select_related("anime").filter(pk=run.question_ids[run.round_number]).first()
+    return GameQuestion.objects.select_related("anime").exclude(answer="").filter(pk=run.question_ids[run.round_number]).first()
 
 
 def normalized_title(title):
@@ -130,17 +130,12 @@ def normalized_title(title):
     return "".join(character for character in normalized if character.isalnum())
 
 
-def accepted_answer(question, post):
-    if post.get("skip") == "1":
-        return False
-    title = post.get("manual_answer", "").strip()
-    if not title:
-        return post.get("answer") == str(question.correct_index)
-    if len(title) > 200:
-        return False
-    candidates = [question.options[question.correct_index]]
+def accepted_answer(question, title):
+    candidates = [question.answer]
     if question.anime:
-        candidates.extend([question.anime.title, question.anime.short_title, question.anime.original_title])
+        anime = question.anime
+        candidates.extend([anime.title, anime.short_title, anime.original_title])
+        candidates.extend(anime.original_title.split(" / "))
     guess = normalized_title(title)
     return bool(guess) and any(guess == normalized_title(candidate) for candidate in candidates)
 
@@ -168,15 +163,19 @@ def play(request, action):
                 return redirect("minigames:index")
             limit = ROUND_LIMITS[run.difficulty]
             elapsed = now - run.round_started_at
+            skipped = request.POST.get("skip") == "1"
+            title = request.POST.get("manual_answer", "").strip()
+            if not skipped and not 0 < len(title) <= ANSWER_MAX_LENGTH:
+                messages.error(request, f"Введите название аниме длиной до {ANSWER_MAX_LENGTH} символов.")
+                return redirect("minigames:index")
             run.answered = True
-            if elapsed <= timedelta(seconds=limit) and accepted_answer(question, request.POST):
+            run.answer_correct = not skipped and elapsed <= timedelta(seconds=limit) and accepted_answer(question, title)
+            if run.answer_correct:
                 run.correct += 1
                 run.combo += 1
                 run.score += 50 + max(0, limit - int(elapsed.total_seconds())) + (run.combo - 1) * 10
-                run.last_answer = question.correct_index
             else:
                 run.combo = 0
-                run.last_answer = -1
         elif action == "next" and run.answered:
             if run.round_number + 1 >= len(run.question_ids):
                 run.completed = True
@@ -188,7 +187,7 @@ def play(request, action):
             else:
                 run.round_number += 1
                 run.answered = False
-                run.last_answer = None
+                run.answer_correct = None
                 run.round_started_at = now
         run.save()
     return redirect("minigames:index")

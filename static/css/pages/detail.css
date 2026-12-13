@@ -76,7 +76,10 @@
 .review-rating-options label { display: grid; position: relative; cursor: pointer; }
 .review-rating-options input { position: absolute; opacity: 0; }
 .review-rating-options span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius); background: var(--background-700); }
-.review-rating-options label:hover span, .review-rating-options input:checked + span { background: var(--brand-500); }
-.review-rating-options input:focus-visible + span { outline: 2px solid var(--brand-300); }
-.review-rating-options input:disabled + span { opacity: .65; }
+.review-rating-options input:checked + span { background: var(--brand-500); }
+.review-rating-options label:hover input:not(:disabled) + span { background: var(--brand-600); }
+.review-rating-options input:focus-visible + span { outline: 3px solid var(--brand-200); }
+.review-rating-options label:active input:not(:disabled) + span { background: var(--brand-800); }
+.review-rating-options label:has(input:disabled) { cursor: default; }
+.review-rating-options input:disabled + span { background: var(--gray-800); color: var(--gray-400); }
 .review-counter { text-align: right; }

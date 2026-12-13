@@ -11,6 +11,7 @@
   --background-100: #e8e2f7;
   --background-50: #f4f1fc;
   --brand-950: #19152f;
+  --brand-900: #2a244d;
   --brand-800: #3b326b;
   --brand-700: #4c4089;
   --brand-600: #5e50a6;
@@ -32,7 +33,11 @@
   --gold-200: #eadb9f;
   --gold-100: #f5edcd;
   --gray-200: #e5e7eb;
+  --gray-400: #9ca3af;
   --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
   --warning-200: #fde68a;
   --danger: #991b1b;
   --danger-hover: #b91c1c;

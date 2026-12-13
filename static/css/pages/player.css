@@ -29,10 +29,11 @@
 .video-toolbar { min-width: 0; display: flex; align-items: center; gap: clamp(2px, .65vw, 10px); }
 .video-toolbar-end { display: flex; align-items: center; margin-left: auto; gap: 6px; }
 .video-control { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 32px; border-radius: 8px; padding: 0; }
-.video-control:hover { background: var(--background-700); }
-.video-control:active { background: var(--background-600); }
-.video-control:disabled { opacity: .4; }
 .video-control[aria-pressed="true"] { background: var(--background-700); }
+.video-control:hover:not(:disabled) { background: var(--background-700); }
+.video-control:focus-visible { outline: 3px solid var(--brand-200); outline-offset: 0; }
+.video-control:active:not(:disabled) { background: var(--background-600); }
+.video-control:disabled { opacity: .4; }
 .video-time, .video-badge { white-space: nowrap; color: var(--brand-200); font-size: var(--small-size); }
 .video-settings .dropdown-menu { top: auto; bottom: calc(100% + 8px); padding: 12px; }
 .video-error { position: absolute; top: 12px; left: 12px; right: 12px; text-align: center; padding: 12px; border-radius: var(--radius); background: var(--background-950); color: var(--light-50); }

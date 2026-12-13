@@ -93,13 +93,11 @@ class Command(BaseCommand):
             "price": "290.00",
             "duration_days": 30,
         })
-        for index, (prompt, correct, *alternatives) in enumerate(demo_data.QUIZ):
-            correct_index = index % 4
-            alternatives.insert(correct_index, correct)
+        for prompt, slug in demo_data.QUIZ:
+            anime = titles[slug]
             GameQuestion.objects.get_or_create(prompt=prompt, defaults={
-                "options": [titles[key].title for key in alternatives],
-                "correct_index": correct_index,
-                "anime": titles[correct],
+                "answer": anime.title,
+                "anime": anime,
             })
 
         anime = titles["demon-slayer"]

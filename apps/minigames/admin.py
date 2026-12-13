@@ -5,9 +5,9 @@ from .models import GameQuestion, GameScore
 
 @admin.register(GameQuestion)
 class GameQuestionAdmin(admin.ModelAdmin):
-    list_display = ("prompt", "difficulty", "anime", "active")
+    list_display = ("prompt", "answer", "difficulty", "anime", "active")
     list_filter = ("difficulty", "active")
-    search_fields = ("prompt", "anime__title")
+    search_fields = ("prompt", "answer", "anime__title")
     list_select_related = ("anime",)
 
 

@@ -6,6 +6,9 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 
 
+ANSWER_MAX_LENGTH = 200
+
+
 class Difficulty(models.TextChoices):
     EASY = "easy", "Лёгкий"
     STANDARD = "standard", "Стандарт"
@@ -14,8 +17,7 @@ class Difficulty(models.TextChoices):
 
 class GameQuestion(models.Model):
     prompt = models.CharField("вопрос", max_length=300)
-    options = models.JSONField("варианты ответа", default=list)
-    correct_index = models.PositiveSmallIntegerField("индекс верного ответа")
+    answer = models.CharField("правильное название", max_length=ANSWER_MAX_LENGTH)
     difficulty = models.CharField("сложность", max_length=12, choices=Difficulty, default=Difficulty.STANDARD)
     anime = models.ForeignKey("anime.Anime", on_delete=models.SET_NULL, blank=True, null=True)
     clip = models.FileField("разрешённый видеофрагмент", upload_to="quiz/", blank=True, validators=[
@@ -24,14 +26,8 @@ class GameQuestion(models.Model):
     active = models.BooleanField(default=True)
 
     def clean(self):
-        if not isinstance(self.options, list) or not 2 <= len(self.options) <= 6 or any(
-            not isinstance(item, str) or not item.strip() or len(item) > 180 for item in self.options
-        ):
-            raise ValidationError({"options": "Укажите от двух до шести непустых вариантов."})
-        if len({item.strip().casefold() for item in self.options}) != len(self.options):
-            raise ValidationError({"options": "Варианты ответов должны отличаться."})
-        if self.correct_index is None or not 0 <= self.correct_index < len(self.options):
-            raise ValidationError({"correct_index": "Укажите индекс от 0 до количества вариантов минус один."})
+        if not self.answer or not any(character.isalnum() for character in self.answer):
+            raise ValidationError({"answer": "Укажите название аниме."})
 
     def __str__(self):
         return self.prompt
@@ -63,7 +59,7 @@ class GameRun(models.Model):
     combo = models.PositiveSmallIntegerField(default=0)
     round_started_at = models.DateTimeField()
     answered = models.BooleanField(default=False)
-    last_answer = models.SmallIntegerField(null=True)
+    answer_correct = models.BooleanField(null=True)
     completed = models.BooleanField(default=False)
     abandoned = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

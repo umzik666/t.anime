@@ -5,6 +5,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.anime.models import Anime
 from apps.minigames.models import GameDuel, GameQuestion, GameRun, GameScore
 
 
@@ -14,11 +15,11 @@ class QuizTests(TestCase):
         cls.user = get_user_model().objects.create_user(
             email="player@example.invalid", username="player", email_verified_at=timezone.now(),
         )
-        GameQuestion.objects.create(prompt="Выберите тайтл.", options=["Фрирен", "Дандадан"], correct_index=0)
+        cls.question = GameQuestion.objects.create(prompt="Введите название тайтла.", answer="Фрирен")
 
     def test_guest_can_play_without_public_leaderboard_entry(self):
         self.client.post(reverse("minigames:start"), {"difficulty": "standard"})
-        self.client.post(reverse("minigames:answer"), {"round": 0, "answer": 0})
+        self.client.post(reverse("minigames:answer"), {"round": 0, "manual_answer": "Фрирен"})
         self.client.post(reverse("minigames:next"), {"round": 0})
         run = GameRun.objects.get(user__isnull=True)
         self.assertTrue(run.completed)
@@ -27,16 +28,60 @@ class QuizTests(TestCase):
     def test_save_score_once_and_reject_stale_submission(self):
         self.client.force_login(self.user)
         self.client.post(reverse("minigames:start"), {"difficulty": "standard"})
-        self.client.post(reverse("minigames:answer"), {"round": 1, "answer": 0})
+        self.client.post(reverse("minigames:answer"), {"round": 1, "manual_answer": "Фрирен"})
         run = GameRun.objects.get(user=self.user)
         self.assertFalse(run.answered)
-        self.client.post(reverse("minigames:answer"), {"round": 0, "answer": 0})
+        self.client.post(reverse("minigames:answer"), {"round": 0, "manual_answer": "Фрирен"})
         for _ in range(2):
             self.client.post(reverse("minigames:next"), {"round": 0})
         self.assertEqual(GameScore.objects.count(), 1)
         score = GameScore.objects.get()
         self.assertEqual(score.correct, 1)
         self.assertGreaterEqual(score.score, 50)
+
+    def test_accepts_typed_answers_regardless_of_case_or_extra_spaces(self):
+        self.question.answer = "Стальной алхимик"
+        self.question.save(update_fields=["answer"])
+        for guess in ("СТАЛЬНОЙ АЛХИМИК", "стальной алхимик", "Стальной алхимик", "  СтАЛЬНОЙ\t  АлХиМиК!  "):
+            with self.subTest(guess=guess):
+                self.client.post(reverse("minigames:start"))
+                response = self.client.post(reverse("minigames:answer"), {"round": 0, "manual_answer": guess}, follow=True)
+                run = GameRun.objects.get(pk=self.client.session["quiz_run"])
+                self.assertTrue(run.answer_correct)
+                self.assertContains(response, "Верно — Стальной алхимик")
+
+    def test_accepts_an_original_title_alias_with_unicode_normalization(self):
+        self.question.anime = Anime.objects.create(
+            title="Фрирен, провожающая в последний путь",
+            original_title="Sousou no Frieren / Frieren: Beyond Journey's End",
+            slug="frieren", description="", year=2023, rating="9.00",
+        )
+        self.question.save(update_fields=["anime"])
+        self.client.post(reverse("minigames:start"))
+        response = self.client.post(reverse("minigames:answer"), {
+            "round": 0, "manual_answer": "ＳＯＵＳＯＵ　ｎｏ ＦＲＩＥＲＥＮ",
+        }, follow=True)
+        self.assertContains(response, "Верно — Фрирен")
+
+    def test_hides_answer_choices_and_rejects_legacy_index_only_submission(self):
+        self.client.post(reverse("minigames:start"))
+        page = self.client.get(reverse("minigames:index"))
+        self.assertContains(page, 'name="manual_answer"')
+        self.assertNotContains(page, 'name="answer"')
+        self.assertNotContains(page, "Фрирен")
+
+        answer = reverse("minigames:answer")
+        self.client.post(answer, {"round": 0, "answer": 0})
+        run = GameRun.objects.get(pk=self.client.session["quiz_run"])
+        self.assertFalse(run.answered)
+        self.assertEqual(run.score, 0)
+
+        response = self.client.post(answer, {"round": 0, "manual_answer": "ДАНДАДАН"}, follow=True)
+        run.refresh_from_db()
+        self.assertTrue(run.answered)
+        self.assertIs(run.answer_correct, False)
+        self.assertEqual(run.correct, 0)
+        self.assertContains(response, "Правильный ответ — Фрирен")
 
     def start_duel(self, client, difficulty="standard"):
         client.post(reverse("minigames:start"), {"difficulty": difficulty, "mode": "duel"})
@@ -54,7 +99,7 @@ class QuizTests(TestCase):
         self.assertContains(self.client.get(reverse("minigames:index")), "Ищем соперника")
 
         answer = reverse("minigames:answer")
-        self.client.post(answer, {"round": 0, "answer": 0})
+        self.client.post(answer, {"round": 0, "manual_answer": "Фрирен"})
         first.refresh_from_db()
         self.assertFalse(first.answered)
 
@@ -73,7 +118,7 @@ class QuizTests(TestCase):
         self.assertEqual(self.status(self.client)["phase"], "waiting_result")
         self.assertNotIn("opponent_score", self.status(other))
 
-        other.post(answer, {"round": 0, "answer": 0, "skip": 1})
+        other.post(answer, {"round": 0, "skip": 1})
         other.post(reverse("minigames:next"), {"round": 0})
         own_result = self.status(self.client)
         other_result = self.status(other)
@@ -99,7 +144,7 @@ class QuizTests(TestCase):
         second_client.post(reverse("minigames:duel_cancel"))
         self.assertEqual(self.status(second_client)["phase"], "cancelled")
         self.assertEqual(self.status(self.client)["phase"], "opponent_left")
-        self.client.post(reverse("minigames:answer"), {"round": 0, "answer": 0})
+        self.client.post(reverse("minigames:answer"), {"round": 0, "manual_answer": "Фрирен"})
         match.refresh_from_db()
         self.assertFalse(match.answered)
 
