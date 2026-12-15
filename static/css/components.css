@@ -24,29 +24,58 @@ body { min-width: 1024px; min-height: 100vh; display: flex; flex-direction: colu
   color: var(--brand-200);
 }
 .header-search {
+  --search-inset: calc(1px + clamp(12px, 3vw, 36px));
+  --search-button-size: 25px;
+  position: relative;
   display: flex;
   flex: 0 1 320px;
   align-items: center;
-  gap: 8px;
   height: 40px;
   min-width: 160px;
   margin-left: 10px;
-  padding-inline: clamp(12px, 3vw, 36px) 12px;
-  border: 1px solid var(--light-200);
-  border-radius: var(--radius);
   color: var(--light-100);
 }
-.header-search:hover, .header-search:focus-within { border-color: var(--brand-300); }
-.header-search:active { border-color: var(--brand-500); }
-.header-search:has(:focus-visible) { outline: 3px solid var(--brand-200); }
-.header-search:has(input:disabled) {
+/* Скругляем только рамку, чтобы не обрезать текст при вводе. */
+.header-search::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 1px solid var(--light-200);
+  border-radius: var(--radius);
+}
+.header-search:is(:hover, :focus-within)::before { border-color: var(--brand-300); }
+.header-search:active::before { border-color: var(--brand-500); }
+.header-search:has(:focus-visible)::before { outline: 3px solid var(--brand-200); }
+.header-search:has(input:disabled)::before {
   border-color: var(--gray-600);
   background: var(--gray-800);
-  color: var(--gray-400);
 }
-.header-search input { padding: 0; width: 100%; min-width: 0; border: 0; background: transparent; font-size: var(--small-size); }
+.header-search input[type="search"] {
+  appearance: none;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: calc(var(--search-inset) + var(--search-button-size)) 13px;
+  text-indent: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--small-size);
+  caret-color: var(--light-50);
+  cursor: text;
+}
 .header-search input:focus-visible { outline: none; }
-.header-search button { padding: 3px; border-radius: 6px; }
+.header-search button {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: var(--search-inset);
+  width: var(--search-button-size);
+  padding: 3px;
+  border-radius: 6px;
+}
 .header-search img { width: 19px; height: 19px; max-width: none; }
 .header-account { display: flex; flex: 1 0 auto; align-items: center; justify-content: flex-end; gap: 8px; }
 .header-person {
@@ -214,7 +243,6 @@ select:disabled { --select-chevron: url("../figma/9721a4288af683ff.svg"); }
 }
 input[type="email"] { white-space: nowrap; }
 textarea { resize: vertical; }
-.header-search input { border: 0; padding: 0; min-height: 0; background: transparent; }
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], .header-search input), select, textarea):hover:not(:disabled) {
   background-color: var(--brand-900);
   border-color: var(--brand-300);

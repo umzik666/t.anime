@@ -1,8 +1,8 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
 <header class="account-heading row spread">
-  <div><h1>{{ title }}</h1><p class="muted">Управляйте персональной информацией и внешним видом вашего профиля.</p></div>
-  <a class="btn secondary compact" href="{% url 'accounts:public_profile' request.user.username %}">Публичный вид</a>
+  <h1>{{ title }}</h1>
+  <a class="btn secondary compact" href="{% url 'accounts:public_profile' request.user.username %}">Как видят другие</a>
 </header>
 <div class="account-profile-edit">
   <aside class="stack">
@@ -23,8 +23,8 @@
     </section>
     <section class="surface account-box stack">
       <h2>Данные аккаунта</h2>
-      <p class="muted">Зарегистрирован {{ request.user.date_joined|date:request.user.preferences.date_format }}</p>
-      <p class="muted">{% if request.user.email_verified_at %}Почта подтверждена{% else %}Почта ожидает подтверждения{% endif %}</p>
+      <p class="muted">На сайте с {{ request.user.date_joined|date:request.user.preferences.date_format }}</p>
+      <p class="muted">{% if request.user.email_verified_at %}Почта подтверждена{% else %}Почта не подтверждена{% endif %}</p>
     </section>
   </aside>
   <form id="profile-form" class="surface account-box stack" method="post" enctype="multipart/form-data">

@@ -1,12 +1,12 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
 <header class="account-heading row spread">
-  <div><h1>Мои списки</h1><p class="muted">Персональные коллекции и тематические подборки аниме.</p></div>
+  <div><h1>Мои списки</h1></div>
   <a class="btn primary" href="{% url 'collections:create' %}">{% include "components/icon.html" with path="icons/add.svg" %}Создать список</a>
 </header>
 <div class="account-stats">
   {% include "components/account_stat.html" with label="Всего списков" value=counts.total icon="icons/list.svg" %}
-  {% include "components/account_stat.html" with label="Всего тайтлов" value=counts.items icon="icons/film.svg" %}
+  {% include "components/account_stat.html" with label="Аниме в списках" value=counts.items icon="icons/film.svg" %}
   {% include "components/account_stat.html" with label="Публичных" value=counts.public icon="icons/person.svg" %}
   {% include "components/account_stat.html" with label="Приватных" value=counts.private icon="icons/lock-closed.svg" %}
 </div>
@@ -23,7 +23,7 @@
         <div class="row">{% include "components/icon.html" with path="icons/folder.svg" %}<span class="badge">{% if list.is_public %}Публичный{% else %}Приватный{% endif %}</span></div>
         <h2><a href="{% url 'collections:detail' list.pk %}">{{ list.name }}</a></h2>
         {% if list.description %}<p class="muted">{{ list.description|truncatechars:120 }}</p>{% endif %}
-        <span>{{ list.item_count }} тайтлов</span>
+        <span>{{ list.item_count }} аниме</span>
         <div class="row wrap"><a class="btn secondary compact" href="{% url 'collections:detail' list.pk %}">Открыть</a><a class="btn text compact" href="{% url 'collections:edit' list.pk %}">Изменить</a></div>
       </article>
     {% endfor %}

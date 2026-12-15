@@ -1,9 +1,10 @@
+from django.db.models import Count
 from django.shortcuts import render
-from django.db.models import Count, Q
-from django.db.models.functions import Collate, Upper
 
 from apps.anime.models import Anime, Character, Episode, Genre
 from apps.anime.views import anime_queryset, catalog_context
+
+from .query import contains_text
 
 
 def home(request):
@@ -16,7 +17,6 @@ def home(request):
     featured_genres = list(hero.genres.all()) if hero else []
     priorities = {"shounen": 0, "action": 1, "fantasy": 2}
     featured_genres.sort(key=lambda genre: priorities.get(genre.slug, 3))
-    latest_season = hero.seasons.last() if hero else None
     picks = []
     if request.user.is_authenticated:
         preferences = getattr(request.user, "preferences", None)
@@ -38,7 +38,6 @@ def home(request):
         "hero": hero,
         "hero_episode": hero_episode,
         "hero_genres": featured_genres[:3],
-        "hero_season_number": latest_season.number if latest_season else None,
         "popular": picks,
         "recent": anime.filter(home_recent__isnull=False).order_by("home_recent")[:5],
         "top_rated": anime[:4],
@@ -50,17 +49,14 @@ def search(request):
     from apps.accounts.models import Profile
 
     context = catalog_context(request, per_page=4, default_sort="relevance")
-    query = context["filters"]["q"].upper()
+    query = context["filters"]["q"]
     characters = Character.objects.none()
     users = Profile.objects.none()
     if query:
-        characters = Character.objects.select_related("anime").alias(
-            search_name=Upper(Collate("name", "und-x-icu")),
-        ).filter(search_name__contains=query)
-        users = Profile.objects.select_related("user").alias(
-            search_name=Upper(Collate("display_name", "und-x-icu")),
-            search_username=Upper(Collate("user__username", "und-x-icu")),
-        ).filter(Q(search_name__contains=query) | Q(search_username__contains=query), public=True, user__is_active=True)
+        characters = Character.objects.select_related("anime").filter(contains_text(query, "name"))
+        users = Profile.objects.select_related("user").filter(
+            contains_text(query, "display_name", "user__username"), public=True, user__is_active=True,
+        )
     category_counts = {
         "anime": context["page_obj"].paginator.count,
         "characters": characters.count(),

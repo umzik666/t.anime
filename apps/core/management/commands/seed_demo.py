@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
-from django.core.management.base import CommandError
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -21,10 +20,10 @@ def asset(name):
 
 
 class Command(BaseCommand):
-    help = "Загрузить демонстрационный каталог T.Anime из локальных материалов макета."
+    help = "Заполнить каталог, добавить отзывы и вопросы для викторины."
 
     def add_arguments(self, parser):
-        parser.add_argument("--profile", help="Добавить демонстрационные записи существующему пользователю.")
+        parser.add_argument("--profile", help="Добавить в профиль избранное, список и историю просмотра.")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -89,7 +88,7 @@ class Command(BaseCommand):
     def seed_services(self, titles):
         SubscriptionPlan.objects.get_or_create(slug="premium-monthly", defaults={
             "name": "T+ Премиум (Месячный)",
-            "description": "Тестовый тариф на 30 дней для демонстрации личного кабинета.",
+            "description": "Тестовая подписка на 30 дней без списаний.",
             "price": "290.00",
             "duration_days": 30,
         })

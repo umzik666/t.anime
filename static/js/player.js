@@ -169,7 +169,7 @@ class VideoPlayer {
       if (stored !== null) toggle.checked = stored === "true";
       toggle.addEventListener("change", () => localStorage.setItem(key, String(toggle.checked)));
     } catch {
-      // Playback controls remain available when storage is disabled.
+      // Плеер работает и при отключённом localStorage.
     }
   }
 

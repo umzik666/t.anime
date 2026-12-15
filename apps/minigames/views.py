@@ -59,7 +59,7 @@ def index(request):
         elapsed = (now - run.round_started_at).total_seconds()
         remaining = max(0, ceil(ROUND_LIMITS[difficulty] - elapsed))
     return render(request, "pages/accounts/quiz.html", {
-        "title": "Угадай опенинг", "run": run, "duel": duel, "question": question, "remaining": remaining,
+        "title": "Угадай аниме", "run": run, "duel": duel, "question": question, "remaining": remaining,
         "missing_question": can_play and not question,
         "leaders": leaders(difficulty), "difficulty": difficulty, "difficulties": Difficulty.choices,
         "correct_answer": question.answer if question and run.answered else "",

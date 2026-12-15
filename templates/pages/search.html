@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Поиск аниме — T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}?v=342ee71b">{% endblock %}
 {% block content %}
 {% url 'core:search' as search_url %}
 {% url 'anime:catalog' as catalog_url %}
@@ -10,7 +10,7 @@
     <h1>Поиск аниме</h1>
     <div class="search-input-row">
       <label class="row">
-        {% include "components/icon.html" with path="figma/1d3e8813679b92bd.svg" %}
+        {% include "components/icon.html" with path="icons/search.svg" %}
         <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск аниме" aria-label="Поиск аниме">
       </label>
       <button class="btn primary" type="submit">Найти</button>
@@ -29,7 +29,7 @@
     </div>
     <div class="search-filters">
       <fieldset>
-        <legend>Формат релиза</legend>
+        <legend>Формат</legend>
         <div class="filter-chips">
           <label class="filter-chip"><input type="radio" name="kind" value="" data-submit-on-change{% if not filters.kinds %} checked{% endif %}><span class="btn secondary">Все форматы</span></label>
           <label class="filter-chip"><input type="radio" name="kind" value="tv" data-submit-on-change{% if 'tv' in filters.kinds %} checked{% endif %}><span class="btn secondary">Сериалы ({{ format_counts.tv|default:0 }})</span></label>
@@ -47,7 +47,7 @@
         </div>
       </fieldset>
       <fieldset class="stack">
-        <legend>Озвучка / перевод</legend>
+        <legend>Перевод</legend>
         <label class="check-field"><input type="checkbox" name="translation" value="dub" data-submit-on-change{% if 'dub' in filters.translations %} checked{% endif %}> Русская озвучка</label>
         <label class="check-field"><input type="checkbox" name="translation" value="sub" data-submit-on-change{% if 'sub' in filters.translations %} checked{% endif %}> Субтитры</label>
       </fieldset>
@@ -59,7 +59,7 @@
         <div class="row spread">
           <p>{% if filters.q %}По запросу «{{ filters.q }}» найдено {{ page_obj.paginator.count }} аниме{% else %}Найдено {{ page_obj.paginator.count }} аниме{% endif %}</p>
           <select class="search-result-sort" name="sort" aria-label="Сортировка" data-submit-on-change>
-            <option value="relevance"{% if filters.sort == 'relevance' %} selected{% endif %}>По релевантности</option>
+            <option value="relevance"{% if filters.sort == 'relevance' %} selected{% endif %}>По совпадению</option>
             <option value="popular"{% if filters.sort == 'popular' %} selected{% endif %}>По популярности</option>
             <option value="rating"{% if filters.sort == 'rating' %} selected{% endif %}>По рейтингу</option>
             <option value="newest"{% if filters.sort == 'newest' %} selected{% endif %}>Сначала новые</option>
@@ -92,7 +92,7 @@
       {% endif %}
     </section>
   {% else %}
-    {% include "components/empty_state.html" with heading="Ничего не найдено" text="По вашему запросу ничего не нашлось. Попробуйте изменить формулировку или проверьте правильность написания." action_url=catalog_url action_label="Вернуться в каталог" icon_path="figma/1d3e8813679b92bd.svg" %}
+    {% include "components/empty_state.html" with heading="Ничего не найдено" text="Проверьте название или снимите часть фильтров." action_url=catalog_url action_label="Вернуться в каталог" icon_path="icons/search.svg" %}
   {% endif %}
 </form>
 {% endblock %}

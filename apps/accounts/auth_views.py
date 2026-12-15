@@ -208,7 +208,7 @@ def registered(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
     return auth_page(request, title="Аккаунт успешно создан!", mode="registered",
-                     subtitle="Добро пожаловать в сообщество T.Anime! Ваш профиль активирован.")
+                     subtitle="Теперь вы можете сохранять аниме и писать отзывы.")
 
 
 @require_http_methods(["GET", "HEAD", "POST"])

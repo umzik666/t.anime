@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.anime.models import Anime, Character, Episode, Favorite, Genre, Season
+from apps.reviews.models import Review
 
 
 class CatalogTests(TestCase):
@@ -59,6 +60,31 @@ class CatalogTests(TestCase):
         self.assertEqual(list(response.context["page_obj"]), [self.anime])
         response = self.client.get(reverse("anime:catalog"), {"episodes_min": 27})
         self.assertEqual(list(response.context["page_obj"]), [])
+
+    def test_genres_without_covers_are_searchable(self):
+        url = reverse("anime:genres")
+        self.assertContains(self.client.get(url), "Экшен")
+        response = self.client.get(url, {"q": "комед"})
+        self.assertContains(response, "Комедия")
+        self.assertNotContains(response, "Экшен")
+        self.assertEqual(response.context["total_genres"], 2)
+        self.assertEqual(response.context["anime_count"], 2)
+
+    def test_pagination_keeps_both_genres(self):
+        genres = list(self.anime.genres.all())
+        for i in range(12):
+            item = Anime.objects.create(title=f"Сериал {i}", slug=f"series-{i}", year=2024, rating=7)
+            item.genres.add(*genres)
+        response = self.client.get(reverse("anime:catalog"), {"genre": ["action", "comedy"]})
+        self.assertContains(response, 'href="?genre=action&amp;genre=comedy&amp;page=2"')
+
+    def test_review_score_is_separate_from_catalog_rating(self):
+        url = self.anime.get_absolute_url()
+        self.assertNotContains(self.client.get(url), "Средняя оценка в отзывах")
+        Review.objects.create(user=self.user, anime=self.anime, rating=7, text="Понравился финал.")
+        response = self.client.get(url)
+        self.assertEqual(response.context["review_average"], 7)
+        self.assertEqual(str(response.context["anime"].rating), "8.90")
 
     def test_favorite_requires_post_and_is_idempotent(self):
         url = reverse("anime:favorite", args=[self.anime.slug])

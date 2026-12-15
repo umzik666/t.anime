@@ -5,7 +5,7 @@
   padding-top: 38px;
   overflow-wrap: anywhere;
 }
-.anime-hero { display: grid; grid-template-columns: minmax(186px, 262fr) minmax(0, 834fr); gap: 24px; align-items: start; }
+.anime-hero { display: grid; grid-template-columns: minmax(186px, 1fr) minmax(0, 3fr); gap: 24px; align-items: start; }
 .detail-poster { height: 383px; overflow: hidden; background: var(--background-800); border-radius: var(--radius); }
 .detail-poster img { width: 100%; height: 100%; object-fit: cover; }
 .detail-summary { display: grid; gap: 24px; }
@@ -16,7 +16,7 @@
 .popularity-rank { border-left: 1px solid var(--background-700); padding-left: 16px; }
 .detail-summary > .row .badge { background-color: var(--background-800); }
 .detail-actions .btn { min-height: 42px; }
-.anime-specs { min-height: 152px; padding: 12px 16px; }
+.anime-specs { padding: 12px 16px; }
 .anime-specs h2 { font-size: var(--small-size); margin-bottom: 8px; }
 .anime-specs dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .anime-specs dl div { display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 6px 0; border-top: 1px solid var(--background-700); font-size: var(--small-size); }
@@ -24,11 +24,12 @@
 .anime-specs dl div:nth-of-type(even) { padding-left: 8px; }
 .anime-specs dl dd { text-align: right; }
 .anime-specs dl dt, .detail-characters p { color: var(--light-300); }
-.detail-columns { display: grid; grid-template-columns: minmax(0, 739fr) minmax(0, 357fr); gap: 24px; align-items: start; }
+.detail-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .detail-narrative { display: grid; gap: 16px; }
+.detail-narrative:only-child { grid-column: 1 / -1; }
 .anime-preview { padding: 16px; }
 .anime-preview > div:first-child { margin-bottom: 8px; }
-.synopsis { min-height: 314px; padding: 24px; }
+.synopsis { padding: 24px; }
 .synopsis h2 { border-bottom: 1px solid var(--background-700); padding-bottom: 4px; margin-bottom: 20px; }
 .detail-characters h2 { margin-bottom: 16px; }
 .synopsis p { margin-bottom: 12px; color: var(--light-200); }
@@ -39,7 +40,7 @@
 .detail-seasons :is(details[open], summary:hover) { color: var(--brand-300); }
 .detail-seasons ol { color: var(--light-200); padding-inline-start: 24px; }
 .detail-seasons a:hover { text-decoration: underline; }
-.detail-characters { margin-top: 88px; padding: 16px; }
+.detail-characters { padding: 16px; }
 .detail-characters ul { list-style: none; padding: 0; }
 .detail-characters li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-block: 10px; border-top: 1px solid var(--background-700); }
 .detail-characters h3 { font-size: var(--body-size); }
@@ -68,7 +69,6 @@
 .review-comments summary, .review-spoiler summary { display: inline-block; padding-block: 4px; color: var(--brand-300); }
 .review-comments .stack { margin-top: 8px; }
 .write-review h3 { margin-bottom: 12px; }
-.write-review { min-height: 285px; }
 .write-review textarea { min-height: 90px; }
 .write-review .btn { min-height: 36px; }
 .review-rating-options { display: flex; align-items: center; }

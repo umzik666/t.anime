@@ -5,16 +5,16 @@
     {% include "components/account_avatar.html" with avatar_profile=request.user.profile size="dashboard" %}
     <div class="account-profile-copy">
       <h1>{{ request.user.profile.name }} <small class="muted">(@{{ request.user.username }})</small>{% if subscription %} <span class="badge">T+</span>{% endif %}</h1>
-      <p class="row wrap"><span class="account-email">{{ request.user.email }}</span><span class="muted">Регистрация {{ request.user.date_joined|date:request.user.preferences.date_format }}</span></p>
+      <p class="row wrap"><span class="account-email">{{ request.user.email }}</span><span class="muted">На сайте с {{ request.user.date_joined|date:request.user.preferences.date_format }}</span></p>
     </div>
     <a class="btn secondary compact" href="{% url 'accounts:profile' %}">Редактировать профиль</a>
   </section>
 
   <div class="account-stats">
-    {% include "components/account_stat.html" with label="Просмотрено аниме" value=stats.completed_anime icon="icons/film.svg" suffix="тайтлов" %}
-    {% include "components/account_stat.html" with label="Просмотрено серий" value=stats.completed_episodes icon="icons/play.svg" suffix="серий" %}
-    {% include "components/account_stat.html" with label="В избранном" value=stats.favorites icon="icons/bookmark.svg" suffix="тайтлов" %}
-    {% include "components/account_stat.html" with label="Отзывы и оценки" value=stats.reviews icon="icons/chatbubble.svg" suffix="рецензий" %}
+    {% include "components/account_stat.html" with label="Просмотрено аниме" value=stats.completed_anime icon="icons/film.svg" %}
+    {% include "components/account_stat.html" with label="Просмотрено серий" value=stats.completed_episodes icon="icons/play.svg" %}
+    {% include "components/account_stat.html" with label="В избранном" value=stats.favorites icon="icons/bookmark.svg" %}
+    {% include "components/account_stat.html" with label="Отзывы" value=stats.reviews icon="icons/chatbubble.svg" %}
   </div>
 
   <section class="account-section stack">
@@ -31,19 +31,19 @@
             <h3><a href="{{ anime.get_absolute_url }}">{{ anime.title }}</a></h3>
             <p class="muted">Серия {{ recent.episode.number }} · {{ recent.episode.title }}</p>
             {% if recent.duration %}<progress value="{{ recent.position }}" max="{{ recent.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
-            <div><a class="btn primary compact" href="{{ recent.episode.get_absolute_url }}">{% include "components/icon.html" with path="icons/play.svg" %} Продолжить просмотр</a></div>
+            <div><a class="btn primary compact" href="{{ recent.episode.get_absolute_url }}">{% include "components/icon.html" with path="icons/play.svg" %} Продолжить</a></div>
           </div>
         </article>
       {% endwith %}
     {% else %}
       {% url 'anime:catalog' as catalog_url %}
-      {% include "components/empty_state.html" with heading="Здесь появятся незавершённые серии" action_url=catalog_url action_label="Открыть каталог" icon_path="icons/play.svg" %}
+      {% include "components/empty_state.html" with heading="Здесь появятся серии, которые вы не досмотрели" action_url=catalog_url action_label="Открыть каталог" icon_path="icons/play.svg" %}
     {% endif %}
   </section>
 
   <div class="account-dashboard-bottom">
     <section class="stack">
-      <header class="row spread account-dashboard-line"><h2>История просмотров</h2><a class="btn text compact" href="{% url 'accounts:history' %}">Недавние →</a></header>
+      <header class="row spread account-dashboard-line"><h2>История просмотров</h2><a class="btn text compact" href="{% url 'accounts:history' %}">Вся история →</a></header>
       {% if history_items %}
         <div class="surface dashboard-history">
           {% for entry in history_items %}
@@ -76,18 +76,18 @@
           <p class="row spread"><span class="muted">Доступ до</span><span>{{ subscription.ends_at|date:request.user.preferences.date_format }}</span></p>
           {% if payment_method %}<p class="row spread"><span class="muted">Способ оплаты</span><span>{{ payment_method.get_brand_display }}</span></p>{% endif %}
         {% else %}
-          <p class="muted">Активируйте тестовый тариф, чтобы проверить управление подпиской и историю платежей.</p>
+          <p class="muted">Можно попробовать T+ без карты и списаний.</p>
         {% endif %}
         <a class="btn secondary" href="{% url 'subscriptions:index' %}">Управлять подпиской</a>
       </section>
       <section class="surface account-box stack">
-        <h2>Последние отзывы</h2>
+        <h2>Последний отзыв</h2>
         {% if latest_review %}
           <h3><a href="{{ latest_review.anime.get_absolute_url }}#reviews">{{ latest_review.anime.card_title }}</a></h3>
           <div class="row spread"><span class="gold">★ {{ latest_review.rating }} / 10</span><span class="muted">Лайков: {{ review_likes }}</span></div>
           <p class="muted">{{ latest_review.text|truncatechars:180 }}</p>
         {% else %}
-          <p class="muted">Опубликованных отзывов пока нет.</p>
+          <p class="muted">Вы пока не оставляли отзывов.</p>
         {% endif %}
         <a class="btn text compact" href="{% url 'reviews:mine' %}">Мои отзывы →</a>
       </section>

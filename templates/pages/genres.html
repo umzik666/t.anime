@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Жанры аниме — T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}?v=342ee71b">{% endblock %}
 {% block content %}
 {% url 'anime:genres' as genres_url %}
 {% url 'anime:catalog' as catalog_url %}
@@ -9,30 +9,30 @@
   <section class="genres-intro">
     <div>
       <h1>Жанры аниме</h1>
-      <p class="muted">Выберите интересующий жанр, чтобы открыть подборку тайтлов и новинок в каталоге</p>
+      <p class="muted">Нажмите на жанр, чтобы посмотреть аниме из каталога.</p>
     </div>
     <dl>
-      <div><dt>Всего жанров</dt><dd>{% if total_genres %}{{ total_genres }}{% else %}{{ genres|length }}{% endif %} категорий</dd></div>
-      <div><dt>База тайтлов</dt><dd>{{ anime_count|default:"0" }} тайтлов</dd></div>
+      <div><dt>Жанров</dt><dd>{{ total_genres }}</dd></div>
+      <div><dt>Аниме в каталоге</dt><dd>{{ anime_count }}</dd></div>
     </dl>
   </section>
   <form method="get" action="{{ genres_url }}" class="row genres-toolbar">
     <button class="btn {% if not request.GET.sort %}primary{% else %}secondary{% endif %}" name="sort" value="">Все ({{ genres|length }})</button>
     <button class="btn {% if request.GET.sort == 'popular' %}primary{% else %}secondary{% endif %}" name="sort" value="popular">Популярные</button>
-    <button class="btn {% if request.GET.sort == 'alphabetical' %}primary{% else %}secondary{% endif %}" name="sort" value="alphabetical">По алфавиту А-Я</button>
+    <button class="btn {% if request.GET.sort == 'alphabetical' %}primary{% else %}secondary{% endif %}" name="sort" value="alphabetical">По алфавиту</button>
     <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Поиск жанра…" aria-label="Поиск жанра">
   </form>
   {% if genres %}
     <div class="genres-grid">
       {% for genre in genres %}
         <a class="surface genre-card" href="{{ catalog_url }}?genre={{ genre.slug }}">
-          <div class="genre-card-cover">{% if genre.cover_url %}<img src="{{ genre.cover_url }}" alt="" loading="lazy">{% endif %}</div>
+          {% if genre.cover_url %}<div class="genre-card-cover"><img src="{{ genre.cover_url }}" alt="" loading="lazy"></div>{% endif %}
           <div class="genre-card-copy">
             <h2>{{ genre.title }}</h2>
             <p>{{ genre.description }}</p>
             <div class="row spread">
               <span class="small">{{ genre.anime_count }} аниме</span>
-              <span class="row">{% include "components/icon.html" with path="figma/bc795894d0b6b2d4.svg" %} Смотреть жанр</span>
+              <span>В каталог →</span>
             </div>
           </div>
         </a>
@@ -43,11 +43,10 @@
   {% endif %}
   <section class="surface genres-promo">
     <div>
-      <p class="muted">Расширенный поиск</p>
-      <h2>Комбинированный поиск</h2>
-      <p class="muted">Ищете тайтлы на стыке нескольких жанров? Используйте многоуровневую фильтрацию по году выпуска, статусу, озвучке и студии.</p>
+      <h2>Не только по жанру</h2>
+      <p class="muted">В каталоге можно выбрать сразу несколько жанров, указать год выхода, рейтинг и число серий.</p>
     </div>
-    <a class="btn primary" href="{{ catalog_url }}">{% include "components/icon.html" with path="figma/b09e332773eb4993.svg" %} Открыть каталог с фильтрами</a>
+    <a class="btn primary" href="{{ catalog_url }}">Выбрать фильтры</a>
   </section>
 </div>
 {% endblock %}

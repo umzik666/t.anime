@@ -12,7 +12,7 @@ DUEL_LIMIT = timedelta(minutes=10)
 
 @transaction.atomic
 def enter_queue(*, owner_key, user, difficulty, question_ids):
-    # The difficulty row serializes pairing, including entry into an empty queue.
+    # Блокируем очередь на этой сложности, даже если в ней пока никого нет.
     DuelQueue.objects.select_for_update().get_or_create(difficulty=difficulty)
     now = timezone.now()
     queue = GameDuel.objects.filter(

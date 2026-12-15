@@ -4,7 +4,7 @@
   {% if owner %}<a class="muted" href="{% url 'collections:index' %}">← Мои списки</a>{% endif %}
   <div class="row spread"><h1>{{ anime_list.name }}</h1><span class="badge">{% if anime_list.is_public %}Публичный список{% else %}Приватный список{% endif %}</span></div>
   {% if anime_list.description %}<p class="muted">{{ anime_list.description }}</p>{% endif %}
-  <p class="muted">Автор: <a href="{% url 'accounts:public_profile' anime_list.user.username %}">@{{ anime_list.user.username }}</a> · {{ page_obj.paginator.count }} тайтлов</p>
+  <p class="muted">Автор: <a href="{% url 'accounts:public_profile' anime_list.user.username %}">@{{ anime_list.user.username }}</a> · {{ page_obj.paginator.count }} аниме</p>
   {% if owner %}<div class="row"><a class="btn secondary" href="{% url 'collections:edit' anime_list.pk %}">Редактировать</a><button class="btn danger" type="button" data-open-dialog="delete-list">Удалить список</button></div>{% endif %}
 </header>
 {% if page_obj %}

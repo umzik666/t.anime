@@ -1,5 +1,3 @@
-from math import ceil
-
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Case, Count, F, Prefetch, Q, When
@@ -8,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.services import safe_next
+from apps.core.query import contains_text
 
 from .models import Anime, Episode, Favorite, Genre, Season
 
@@ -61,7 +60,7 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
     filters["translations"] = [value for value in request.GET.getlist("translation") if value in {"dub", "sub"}]
     anime = anime_queryset()
     if query := filters["q"]:
-        # Use the PostgreSQL Unicode collation for case-insensitive searches on every database locale.
+        # С ICU поиск по кириллице не зависит от локали PostgreSQL.
         anime = anime.alias(
             search_title=Upper(Collate("title", "und-x-icu")),
             search_original=Upper(Collate("original_title", "und-x-icu")),
@@ -108,44 +107,45 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
         ))
         order = ("relevance", "year", "-rating", "pk")
     paginator = Paginator(anime.order_by(*order), per_page)
-    query_params = request.GET.copy()
-    query_params.pop("page", None)
-    catalog_genres = {entry.slug: entry for entry in Genre.objects.filter(slug__in=CATALOG_GENRES)}
     return {
         "page_obj": paginator.get_page(request.GET.get("page")),
-        "genres": Genre.objects.all(),
-        "catalog_genres": [catalog_genres[key] for key in CATALOG_GENRES if key in catalog_genres],
-        "extra_catalog_genres": Genre.objects.exclude(slug__in=CATALOG_GENRES),
-        "year_groups": CATALOG_YEARS,
-        "years": Anime.objects.order_by("-year").values_list("year", flat=True).distinct(),
-        "statuses": Anime.Status.choices,
-        "kinds": Anime.Kind.choices,
         "filters": filters,
         "format_counts": format_counts,
-        "pagination_query": query_params.urlencode(),
     }
 
 
 def catalog(request):
-    return render(request, "pages/catalog.html", catalog_context(request))
+    genres = list(Genre.objects.all())
+    main = [genre for genre in genres if genre.slug in CATALOG_GENRES]
+    main.sort(key=lambda genre: CATALOG_GENRES.index(genre.slug))
+    extra = [genre for genre in genres if genre.slug not in CATALOG_GENRES]
+    return render(request, "pages/catalog.html", {
+        **catalog_context(request),
+        "catalog_genres": main or genres,
+        "extra_catalog_genres": extra if main else [],
+        "year_groups": CATALOG_YEARS,
+        "statuses": Anime.Status.choices,
+        "kinds": Anime.Kind.choices,
+    })
 
 
 def genres(request):
     query = request.GET.get("q", "").strip()[:100]
     result = Genre.objects.annotate(anime_count=Count("anime"))
     if query:
-        result = result.alias(search_title=Upper(Collate("title", "und-x-icu"))).filter(search_title__contains=query.upper())
-    else:
-        result = result.exclude(cover_asset="")
+        result = result.filter(contains_text(query, "title"))
     if request.GET.get("sort") == "popular":
         result = result.order_by("-anime_count", "title")
     elif request.GET.get("sort") != "alphabetical":
         result = result.order_by("pk")
-    return render(request, "pages/genres.html", {"genres": result})
+    return render(request, "pages/genres.html", {
+        "genres": result,
+        "total_genres": Genre.objects.count(),
+        "anime_count": Anime.objects.count(),
+    })
 
 
 def detail(request, slug):
-    from apps.collections.models import AnimeList
     from apps.reviews.models import Review
 
     seasons = Season.objects.prefetch_related(Prefetch(
@@ -163,6 +163,9 @@ def detail(request, slug):
     reviews = Review.objects.filter(anime=anime)
     ratings = dict(reviews.order_by().values_list("rating").annotate(count=Count("pk")))
     review_count = sum(ratings.values())
+    total_score = sum(stars * count for stars, count in ratings.items())
+    rating_groups = [(n, ratings.get(n, 0)) for n in range(10, 6, -1)]
+    rating_groups.append(("1–6", sum(ratings.get(n, 0) for n in range(1, 7))))
     order = {
         "helpful": ("-num_likes", "-created_at"),
         "rating": ("-rating", "-created_at"),
@@ -174,10 +177,8 @@ def detail(request, slug):
     if request.GET.get("spoiler") == "hide":
         reviews = reviews.filter(spoiler=False)
     is_favorite = False
-    lists = AnimeList.objects.none()
     if request.user.is_authenticated:
         is_favorite = Favorite.objects.filter(user=request.user, anime=anime).exists()
-        lists = AnimeList.objects.filter(user=request.user)
     return render(request, "pages/anime_detail.html", {
         "anime": anime,
         "seasons": anime.seasons.all(),
@@ -185,14 +186,11 @@ def detail(request, slug):
         "related": related,
         "reviews": reviews,
         "review_count": review_count,
+        "review_average": total_score / review_count if review_count else None,
         "rating_distribution": [
-            {"label": label, "count": count, "percentage": ceil(100 * count / max(1, review_count))}
-            for label, count in [
-                *((n, ratings.get(n, 0)) for n in range(10, 6, -1)),
-                ("1–6", sum(ratings.get(n, 0) for n in range(1, 7))),
-            ]
-        ],
-        "lists": lists,
+            {"label": label, "percentage": round(100 * count / review_count)}
+            for label, count in rating_groups
+        ] if review_count else [],
         "is_favorite": is_favorite,
     })
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Каталог аниме — T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}?v=342ee71b">{% endblock %}
 {% block content %}
 {% url 'anime:catalog' as catalog_url %}
 <div class="container browse-page">
@@ -15,25 +15,26 @@
       <fieldset>
         <legend>Жанры</legend>
         <label class="check-field"><input type="checkbox" data-clear-group="genre"{% if not filters.genres %} checked{% endif %}> Все жанры</label>
-        {% for genre in catalog_genres|default:genres %}
-          <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.name }}</label>
+        {% for genre in catalog_genres %}
+          <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.title }}</label>
         {% endfor %}
+        {% if extra_catalog_genres %}
+          <details class="catalog-extra-genres" data-expand-selected>
+            <summary>Другие жанры</summary>
+            {% for genre in extra_catalog_genres %}
+              <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.title }}</label>
+            {% endfor %}
+          </details>
+        {% endif %}
       </fieldset>
       <fieldset>
         <legend>Год выпуска</legend>
         <div class="filter-chips">
           {% for value,label in year_groups %}
             <label class="filter-chip">
-              <input type="radio" name="year" value="{{ value }}"{% if filters.year|stringformat:'s' == value|stringformat:'s' %} checked{% endif %}>
+              <input type="radio" name="year" value="{{ value }}"{% if filters.year == value %} checked{% endif %}>
               <span class="btn compact secondary">{{ label }}</span>
             </label>
-          {% empty %}
-            {% for year in years %}
-              <label class="filter-chip">
-                <input type="radio" name="year" value="{{ year }}"{% if filters.year|stringformat:'s' == year|stringformat:'s' %} checked{% endif %}>
-                <span class="btn compact secondary">{{ year }}</span>
-              </label>
-            {% endfor %}
           {% endfor %}
         </div>
       </fieldset>
@@ -41,17 +42,13 @@
         <legend>Статус</legend>
         <label class="check-field"><input type="radio" name="status" value=""{% if not filters.status %} checked{% endif %}> Все</label>
         {% for value, label in statuses %}
-          {% if value != "announced" %}
-            <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
-          {% endif %}
+          <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
         {% endfor %}
       </fieldset>
       <fieldset>
         <legend>Тип</legend>
         {% for value, label in kinds %}
-          {% if value != "special" %}
-            <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
-          {% endif %}
+          <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
         {% endfor %}
       </fieldset>
       <fieldset>
@@ -59,7 +56,7 @@
         <div class="filter-chips rating-chips">
           {% for minimum in "789" %}
             <label class="filter-chip">
-              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating|stringformat:'s' == minimum %} checked{% endif %}>
+              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating == minimum %} checked{% endif %}>
               <span class="btn compact secondary">≥ {{ minimum }}.0</span>
             </label>
           {% endfor %}
@@ -74,22 +71,6 @@
       </fieldset>
       <button class="btn primary" type="submit">Применить</button>
       <a class="btn secondary" href="{{ catalog_url }}">Сбросить</a>
-      <details class="catalog-extra-genres" data-expand-selected>
-        <summary>Другие фильтры</summary>
-        {% for genre in extra_catalog_genres %}
-          <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.name }}</label>
-        {% endfor %}
-        {% for value, label in statuses %}
-          {% if value == "announced" %}
-            <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
-          {% endif %}
-        {% endfor %}
-        {% for value, label in kinds %}
-          {% if value == "special" %}
-            <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
-          {% endif %}
-        {% endfor %}
-      </details>
     </aside>
     <section class="catalog-results" aria-label="Аниме">
       <div class="catalog-toolbar">
@@ -108,7 +89,7 @@
         </div>
         {% include "components/pagination.html" %}
       {% else %}
-        {% include "components/empty_state.html" with heading="Ничего не найдено" text="Попробуйте изменить фильтры." action_url=catalog_url action_label="Сбросить фильтры" icon_path="figma/1d3e8813679b92bd.svg" %}
+        {% include "components/empty_state.html" with heading="Ничего не найдено" text="Попробуйте изменить фильтры." action_url=catalog_url action_label="Сбросить фильтры" icon_path="icons/search.svg" %}
       {% endif %}
     </section>
   </form>

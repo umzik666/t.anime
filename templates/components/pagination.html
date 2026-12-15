@@ -2,7 +2,7 @@
   <nav class="pagination row" aria-label="Страницы">
     {% if not numbers_only %}
       {% if page_obj.has_previous %}
-        <a class="btn secondary" href="?{{ pagination_query }}{% if pagination_query %}&amp;{% endif %}page={{ page_obj.previous_page_number }}">‹ Назад</a>
+        <a class="btn secondary" href="{% querystring page=page_obj.previous_page_number %}">‹ Назад</a>
       {% else %}
         <button class="btn secondary" type="button" disabled>‹ Назад</button>
       {% endif %}
@@ -11,14 +11,14 @@
       {% if number == page_obj.number %}
         <span class="btn secondary current" aria-current="page">{{ number }}</span>
       {% elif number == 1 or number == page_obj.paginator.num_pages or number >= page_obj.number|add:"-2" and number <= page_obj.number|add:"2" %}
-        <a class="btn secondary" href="?{{ pagination_query }}{% if pagination_query %}&amp;{% endif %}page={{ number }}">{{ number }}</a>
+        <a class="btn secondary" href="{% querystring page=number %}">{{ number }}</a>
       {% elif number == page_obj.number|add:"-3" or number == page_obj.number|add:"3" %}
         <span aria-hidden="true">…</span>
       {% endif %}
     {% endfor %}
     {% if not numbers_only %}
       {% if page_obj.has_next %}
-        <a class="btn secondary" href="?{{ pagination_query }}{% if pagination_query %}&amp;{% endif %}page={{ page_obj.next_page_number }}">Вперёд ›</a>
+        <a class="btn secondary" href="{% querystring page=page_obj.next_page_number %}">Вперёд ›</a>
       {% else %}
         <button type="button" class="btn secondary" disabled>Вперёд ›</button>
       {% endif %}

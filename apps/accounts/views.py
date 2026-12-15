@@ -32,10 +32,8 @@ from .services import issue_challenge, request_ip, reserve_attempt, verify_chall
 
 
 def account_page(request, template, *, title, nav, **context):
-    filters = request.GET.copy()
-    filters.pop("page", None)
     return render(request, f"pages/accounts/{template}.html", {
-        "title": title, "account_nav": nav, "pagination_query": filters.urlencode(), **context,
+        "title": title, "account_nav": nav, **context,
     })
 
 

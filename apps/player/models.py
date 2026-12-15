@@ -21,5 +21,5 @@ class WatchProgress(models.Model):
         indexes = [models.Index(fields=("user", "-updated_at"))]
 
 
-# A progress row also represents a user's latest history entry for that episode.
+# Для истории берём последнюю позицию в каждой серии.
 WatchHistory = WatchProgress

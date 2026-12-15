@@ -1,6 +1,6 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading"><h1>Мои отзывы</h1><p class="muted">Все опубликованные рецензии и оценки аниме.</p></header>
+<header class="account-heading"><h1>Мои отзывы</h1></header>
 <div class="account-stats">
   {% include "components/account_stat.html" with label="Отзывы" value=stats.review_count icon="icons/chatbubble.svg" %}
   {% include "components/account_stat.html" with label="Средняя оценка" value=stats.average|default_if_none:"—"|floatformat:"1" icon="icons/star.svg" %}

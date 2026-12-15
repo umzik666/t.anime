@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ title }} · T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/account.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/account.css' %}?v=bea1eaa0">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container auth-layout auth-{{ mode }}">
@@ -23,7 +23,7 @@
       <article class="auth-registered-profile">
         {% include "components/account_avatar.html" with avatar_profile=request.user.profile %}
         <div><strong>{{ request.user.profile.name }}</strong><p class="muted account-email">{{ request.user.email }}</p></div>
-        <span class="badge">Верифицирован</span>
+        <span class="badge">Почта подтверждена</span>
       </article>
       <a class="btn primary" href="{% url 'accounts:dashboard' %}">Открыть профиль</a>
       <a class="btn secondary" href="{% url 'core:home' %}">Перейти на главную</a>
@@ -47,7 +47,7 @@
       </form>
       {% if allow_resend %}<form method="post" class="auth-center">{% csrf_token %}<button class="btn text" name="resend" value="1">Отправить код повторно</button></form>{% endif %}
       {% if mode == 'reset' or mode == 'new-password' %}
-        <aside class="auth-safety"><h2>Правила безопасности T.Anime</h2><p class="muted">Никогда не передавайте коды подтверждения другим людям.</p></aside>
+        <aside class="auth-safety"><p class="muted">Никому не сообщайте код из письма.</p></aside>
       {% endif %}
       {% if mode == 'login' or mode == 'register' %}
         {% if google_enabled %}
@@ -58,10 +58,6 @@
             {% if mode == 'register' %}<input type="hidden" name="signup" value="1">{% endif %}
             <button class="btn secondary auth-google" type="submit">{% include "components/icon.html" with path="icons/google.svg" %}{% if mode == 'register' %}Регистрация через Google{% else %}Продолжить с Google{% endif %}</button>
           </form>
-        {% else %}
-          <p class="auth-divider muted">Или</p>
-          <button class="btn secondary auth-google" type="button" disabled>{% include "components/icon.html" with path="icons/google.svg" %}{% if mode == 'register' %}Регистрация через Google{% else %}Продолжить с Google{% endif %}</button>
-          <p class="auth-center muted">Вход через Google ещё не подключён.</p>
         {% endif %}
       {% endif %}
       {% if mode == 'login' %}<p class="auth-center">Нет аккаунта? <a href="{% url 'accounts:register' %}">Зарегистрироваться</a></p>{% endif %}

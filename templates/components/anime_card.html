@@ -1,4 +1,3 @@
-{% load static %}
 <article class="anime-card">
   <a href="{{ item.get_absolute_url }}" title="{{ item.title }}" class="anime-card-link">
     <div class="anime-card-poster">
@@ -7,16 +6,16 @@
     </div>
     <div class="anime-card-meta">
       <div>
-        <h3>{{ item.card_title|default:item.title }}</h3>
+        <h3>{{ item.card_title }}</h3>
         <div class="row spread anime-card-year">
           <span>{{ item.year }}</span>
           <span class="rating">{% include "components/icon.html" with path="figma/52cbd331befa98ba.svg" %} {{ item.rating|floatformat:"-2u" }}</span>
         </div>
       </div>
-      <p class="anime-card-genres">{% for genre in item.genres.all %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      <p class="anime-card-genres">{{ item.genres.all|join:", " }}</p>
     </div>
   </a>
-  <a class="btn primary anime-card-watch" href="{{ item.watch_url|default:item.get_absolute_url }}" aria-label="Смотреть {{ item.title }}">
+  <a class="btn primary anime-card-watch" href="{{ item.watch_url }}" aria-label="Смотреть {{ item.title }}">
     {% include "components/icon.html" with path="figma/c92eebf0dd43e6c6.svg" %} Смотреть
   </a>
 </article>

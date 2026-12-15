@@ -10,10 +10,10 @@
       <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Главная</a>
       <a href="{{ catalog_url }}"{% if request.path == catalog_url %} aria-current="page"{% endif %}>Каталог</a>
       <a href="{{ genres_url }}"{% if request.path == genres_url %} aria-current="page"{% endif %}>Жанры</a>
-      <a href="{{ quiz_url }}"{% if request.path == quiz_url %} aria-current="page"{% endif %}>Мини-игра</a>
+      <a href="{{ quiz_url }}"{% if request.path == quiz_url %} aria-current="page"{% endif %}>Викторина</a>
     </nav>
     <form action="{% url 'core:search' %}" method="get" class="header-search" role="search">
-      <button type="submit" aria-label="Поиск аниме"><img src="{% static 'figma/6c001a8e8203047a.svg' %}" alt=""></button>
+      <button type="submit" aria-label="Поиск аниме"><img src="{% static 'icons/search.svg' %}" alt=""></button>
       <input type="search" name="q" aria-label="Поиск аниме" placeholder="Поиск аниме" value="{{ request.GET.q }}">
     </form>
     <div class="header-account">
@@ -21,7 +21,7 @@
         {% url 'accounts:dashboard' as account_url %}
         <details class="dropdown account-dropdown">
           <summary class="header-person" aria-label="Меню аккаунта">
-            <img src="{% static 'figma/2b750ea145e6d680.svg' %}" alt="">
+            <img src="{% static 'icons/person.svg' %}" alt="">
           </summary>
           <div class="dropdown-menu">
             <a href="{{ account_url }}">Личный кабинет</a>
@@ -34,9 +34,6 @@
         {% url 'accounts:login' as login_url %}
         <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
         <a class="btn primary header-register" href="{% url 'accounts:register' %}">Регистрация</a>
-        <a href="{{ login_url }}" class="header-person" aria-label="Вход в аккаунт">
-          <img src="{% static 'figma/1a5b00aa26bb3b81.svg' %}" alt="">
-        </a>
       {% endif %}
     </div>
   </div>

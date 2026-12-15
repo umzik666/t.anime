@@ -6,4 +6,4 @@ class AnimeConfig(AppConfig):
     verbose_name = "Каталог аниме"
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import signals

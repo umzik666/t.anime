@@ -1,41 +1,43 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
 <header class="account-heading row spread">
-  <div><p class="breadcrumb"><a href="{% url 'accounts:dashboard' %}">Личный кабинет</a> / Премиум и платежи / T+ Подписка</p><h1>{{ title }}</h1><p class="muted">Управляйте тарифом, автопродлением и способами оплаты.</p></div>
+  <div>
+    <p class="breadcrumb"><a href="{% url 'accounts:dashboard' %}">Личный кабинет</a> / T+</p>
+    <h1>{{ title }}</h1>
+  </div>
   <div class="surface account-box account-sub-status">
     <p class="row">{% include "components/icon.html" with path="icons/shield-checkmark.svg" %}<strong>{% if active %}Доступ до {{ subscription.ends_at|date:request.user.preferences.date_format }}{% else %}Подписка не активна{% endif %}</strong></p>
-    {% if active %}<p class="muted">{% if subscription.renew %}Автопродление включено{% else %}Следующее списание не запланировано{% endif %}</p>{% endif %}
+    {% if active %}<p class="muted">Автопродление {{ subscription.renew|yesno:"включено,отключено" }}</p>{% endif %}
   </div>
 </header>
-<p class="surface account-box muted"><strong>Тестовый режим.</strong> Сервис не принимает настоящие платёжные данные и не списывает деньги.</p>
+<p class="surface account-box muted"><strong>Тестовый режим.</strong> Данные карты не нужны. Деньги не списываются.</p>
 <nav class="row account-tabs" aria-label="Разделы T+">
-  <a class="btn {% if tab == 'index' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:index' %}">Обзор подписки</a>
-  <a class="btn {% if tab == 'method' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:add_method' %}">Добавить карту</a>
+  <a class="btn {% if tab == 'index' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:index' %}">Подписка</a>
+  <a class="btn {% if tab == 'method' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:add_method' %}">Добавить способ оплаты</a>
   <a class="btn {% if tab == 'payments' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:payments' %}">История платежей</a>
 </nav>
 <div class="account-two">
   <section class="surface account-box stack">
-    <h2>Текущий тарифный план</h2>
+    <h2>Ваш тариф</h2>
     {% if active %}
       <h3>{{ subscription.plan.name }}</h3>
       <p><strong class="price">{{ subscription.plan.price|floatformat:"-2" }} сом</strong> / {{ subscription.plan.duration_days }} дней</p>
-      <p class="row spread"><span class="muted">Автопродление</span><span>{{ subscription.renew|yesno:"Включено,Отключено" }}</span></p>
       <p class="row spread"><span class="muted">Период действия</span><span>{{ subscription.starts_at|date:request.user.preferences.date_format }} — {{ subscription.ends_at|date:request.user.preferences.date_format }}</span></p>
-      <div>{% if subscription.renew %}<a class="btn danger compact" href="{% url 'subscriptions:cancel_renew' %}">Отключить автопродление</a>{% else %}<a class="btn secondary compact" href="{% url 'subscriptions:enable_renew' %}">Возобновить подписку</a>{% endif %}</div>
-    {% else %}<p class="muted">Выберите тариф, чтобы подключить T+ в тестовом режиме.</p>{% endif %}
+      <div>{% if subscription.renew %}<a class="btn danger compact" href="{% url 'subscriptions:cancel_renew' %}">Отключить автопродление</a>{% else %}<a class="btn secondary compact" href="{% url 'subscriptions:enable_renew' %}">Включить автопродление</a>{% endif %}</div>
+    {% else %}<p class="muted">Тариф не подключён.</p>{% endif %}
   </section>
   <section class="surface account-box stack">
     <h2 class="row">{% include "components/icon.html" with path="icons/card.svg" %}Основной способ оплаты</h2>
-    {% with method=methods.0 %}{% if method.primary %}<p>{{ method.get_brand_display }}</p><p class="muted">Тестовый способ оплаты</p>{% else %}<p class="muted">Способ оплаты ещё не добавлен.</p>{% endif %}{% endwith %}
+    {% with method=methods.0 %}{% if method.primary %}<p>{{ method.get_brand_display }}</p>{% else %}<p class="muted">Способ оплаты ещё не добавлен.</p>{% endif %}{% endwith %}
     <div><a class="btn secondary compact" href="{% url 'subscriptions:add_method' %}">Добавить способ оплаты</a></div>
   </section>
 </div>
 {% if tab == 'method' %}
   <section class="surface account-box stack">
-    <h2>Добавить тестовый способ оплаты</h2>
+    <h2>Карта или кошелёк</h2>
     <form class="stack" method="post">
       {% csrf_token %}{% include "components/account_fields.html" %}
-      <div class="row"><button class="btn primary" type="submit">Добавить тестовый способ</button><a href="{% url 'subscriptions:index' %}" class="btn secondary">Отмена</a></div>
+      <div class="row"><button class="btn primary" type="submit">Добавить</button><a href="{% url 'subscriptions:index' %}" class="btn secondary">Отмена</a></div>
     </form>
   </section>
 {% elif tab == 'payments' %}
@@ -78,7 +80,7 @@
   {% url 'subscriptions:index' as cancel_url %}
   <div class="account-dialog-overlay"><dialog open class="modal account-dialog" data-active-dialog data-close-url="{{ cancel_url }}" aria-labelledby="renew-title">
     <h2 id="renew-title">{% if confirm_renew %}Возобновить автопродление?{% else %}Отключить автопродление?{% endif %}</h2>
-    <p class="muted">Текущий доступ активен до {{ subscription.ends_at|date:request.user.preferences.date_format }}.</p>
+    <p class="muted">Подписка действует до {{ subscription.ends_at|date:request.user.preferences.date_format }}.</p>
     <form method="post" class="row">
       {% csrf_token %}<button class="btn {% if confirm_renew %}primary{% else %}danger{% endif %}" type="submit">Подтвердить</button><a class="btn secondary" href="{{ cancel_url }}">Отмена</a>
     </form>
