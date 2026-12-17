@@ -1,4 +1,6 @@
 document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-close-dialog]")) event.target.closest("dialog")?.close();
+
   const opener = event.target.closest("[data-open-dialog]");
   if (opener) {
     const dialog = document.getElementById(opener.dataset.openDialog);
@@ -28,12 +30,15 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-document.querySelectorAll("[data-submit-on-change]").forEach((field) => {
-  field.addEventListener("change", () => field.form?.requestSubmit());
+document.querySelectorAll("[data-disclosure]").forEach((button) => {
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
+  });
 });
 
-document.querySelectorAll("details[data-expand-selected]").forEach((details) => {
-  if (details.querySelector("input:checked")) details.open = true;
+document.querySelectorAll("[data-submit-on-change]").forEach((field) => {
+  field.addEventListener("change", () => field.form?.requestSubmit());
 });
 
 document.querySelectorAll("[data-clear-group]").forEach((all) => {

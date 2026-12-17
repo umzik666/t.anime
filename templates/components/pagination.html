@@ -2,9 +2,9 @@
   <nav class="pagination row" aria-label="Страницы">
     {% if not numbers_only %}
       {% if page_obj.has_previous %}
-        <a class="btn secondary" href="{% querystring page=page_obj.previous_page_number %}">‹ Назад</a>
+        <a class="btn secondary" href="{% querystring page=page_obj.previous_page_number %}">{% include "components/icon.html" with path="icons/ui/previous.svg" %} Назад</a>
       {% else %}
-        <button class="btn secondary" type="button" disabled>‹ Назад</button>
+        <button class="btn secondary" type="button" disabled>{% include "components/icon.html" with path="icons/ui/previous.svg" %} Назад</button>
       {% endif %}
     {% endif %}
     {% for number in page_obj.paginator.page_range %}
@@ -18,9 +18,9 @@
     {% endfor %}
     {% if not numbers_only %}
       {% if page_obj.has_next %}
-        <a class="btn secondary" href="{% querystring page=page_obj.next_page_number %}">Вперёд ›</a>
+        <a class="btn secondary" href="{% querystring page=page_obj.next_page_number %}">{% include "components/icon.html" with path="icons/ui/right.svg" %} Вперед</a>
       {% else %}
-        <button type="button" class="btn secondary" disabled>Вперёд ›</button>
+        <button type="button" class="btn secondary" disabled>{% include "components/icon.html" with path="icons/ui/right.svg" %} Вперед</button>
       {% endif %}
     {% endif %}
   </nav>

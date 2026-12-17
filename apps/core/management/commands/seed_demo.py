@@ -5,7 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.anime.models import Anime, Character, Episode, Favorite, Genre, Season, Studio
+from apps.anime.models import Anime, AnimeRecommendation, Character, Episode, Favorite, Genre, Season, Studio
 from apps.collections.models import AnimeList, AnimeListItem
 from apps.core import demo_data
 from apps.minigames.models import GameQuestion
@@ -16,7 +16,7 @@ from apps.subscriptions.models import SubscriptionPlan
 
 
 def asset(name):
-    return f"figma/{name}" if name else ""
+    return f"images/anime/{name}" if name else ""
 
 
 class Command(BaseCommand):
@@ -28,9 +28,11 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         genres = {}
-        for index, (slug, name, cover, description) in enumerate(demo_data.GENRES):
+        for index, (slug, name, english_title, cover, description) in enumerate(demo_data.GENRES):
             genres[slug], _ = Genre.objects.update_or_create(slug=slug, defaults={
                 "title": name,
+                "english_title": english_title,
+                "directory_order": index if english_title else None,
                 "description": description,
                 "cover_asset": asset(cover),
                 "featured": index < 8,
@@ -42,7 +44,7 @@ class Command(BaseCommand):
             slug, title, original, year, rating, episode_count, poster, genre_slugs, description = entry
             anime, _ = Anime.objects.update_or_create(slug=slug, defaults={
                 "title": title,
-                "short_title": {"frieren": "Фрирен", "solo-leveling": "Поднятие уровня"}.get(slug, ""),
+                "short_title": demo_data.SHORT_TITLES.get(slug, ""),
                 "original_title": original,
                 "year": year,
                 "rating": rating,
@@ -55,6 +57,8 @@ class Command(BaseCommand):
                 "episodes_count": episode_count,
                 "kind": Anime.Kind.MOVIE if episode_count == 1 else Anime.Kind.TV,
                 "poster_asset": asset(poster),
+                "backdrop_asset": asset(demo_data.BACKDROPS.get(slug)),
+                "genre_order": ",".join(genre_slugs),
                 "home_popular": index + 1 if index < 5 else None,
                 "home_recent": index - 4 if 5 <= index < 10 else None,
                 "home_featured": slug == "demon-slayer",
@@ -63,7 +67,7 @@ class Command(BaseCommand):
             titles[slug] = anime
             if slug == "demon-slayer":
                 anime.teaser = demo_data.TEASER
-                anime.backdrop_asset = asset("17695469172ce157.png")
+                anime.license_name = "WakAnim / CRUNCHYROLL"
                 anime.studio = ufotable
                 anime.episode_runtime = 24
                 anime.director = "Харуо Сотодзаки"
@@ -75,9 +79,17 @@ class Command(BaseCommand):
                     Character.objects.update_or_create(anime=anime, name=name, defaults={
                         "voice_actor": actor, "role": role,
                     })
+            if slug == "demon-slayer-mugen-train":
+                anime.episode_runtime = 117
+                anime.save(update_fields=["episode_runtime"])
             self.seed_season(anime)
             if slug == "demon-slayer":
                 self.seed_extra_seasons(anime)
+        for source, related in demo_data.RECOMMENDATIONS.items():
+            for position, slug in enumerate(related, 1):
+                AnimeRecommendation.objects.get_or_create(
+                    anime=titles[source], target=titles[slug], defaults={"position": position},
+                )
         self.seed_services(titles)
         if options["profile"]:
             self.seed_profile(options["profile"], titles)
@@ -149,7 +161,7 @@ class Command(BaseCommand):
             if anime.slug == "demon-slayer" and number <= len(demo_data.EPISODES):
                 title, duration, release = demo_data.EPISODES[number - 1]
                 if number == 1:
-                    description = demo_data.TEASER
+                    description = demo_data.EPISODE_SYNOPSIS
             Episode.objects.update_or_create(season=season, number=number, defaults={
                 "title": title,
                 "description": description,

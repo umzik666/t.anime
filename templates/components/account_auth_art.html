@@ -5,14 +5,14 @@
       <img class="auth-image-background" src="{% static 'images/auth/login-hero.png' %}" alt="">
       <img class="auth-image-portrait" src="{% static 'images/auth/login-portrait.png' %}" alt="">
     </div>
-    <p>Добавляйте аниме в избранное и собирайте свои списки на вечер.</p>
+    <p>T.Anime — ваш персональный проводник в мир японской анимации. Каталог тайтлов, интерактивные викторины и сообщество зрителей.</p>
   {% else %}
     <img class="auth-image auth-image-register" src="{% static 'images/auth/register-hero.png' %}" alt="">
-    <h2>Зачем нужен аккаунт?</h2>
+    <h2>Преимущества аккаунта T.Anime</h2>
   {% endif %}
   <ul class="auth-benefits">
-    <li>{% include "components/icon.html" with path="icons/refresh.svg" %}<span>История просмотров<small>Продолжайте серию с того места, где остановились.</small></span></li>
-    <li>{% include "components/icon.html" with path="icons/game-controller.svg" %}<span>Викторина «Угадай аниме»<small>Попробуйте попасть в десятку лучших игроков.</small></span></li>
-    <li>{% include "components/icon.html" with path="icons/bulb.svg" %}<span>Рекомендации<small>Выберите любимые жанры для подборки на главной.</small></span></li>
+    <li>{% include "components/icon.html" with path="icons/refresh.svg" %}<span>Синхронизация между устройствами<small>Синхронизация прогресса на всех устройствах</small></span></li>
+    <li>{% include "components/icon.html" with path="icons/game-controller.svg" %}<span>Мини-игры<small>Угадывайте опенинги в компании до 10 человек</small></span></li>
+    <li>{% include "components/icon.html" with path="icons/bulb.svg" %}<span>Подбор аниме<small>Персональные рекомендации</small></span></li>
   </ul>
 </div>

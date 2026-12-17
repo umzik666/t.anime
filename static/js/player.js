@@ -14,6 +14,11 @@ class VideoPlayer {
     this.episodeProgress = this.workspace?.querySelector("[data-episode-progress]");
     this.lastSave = Date.now();
     this.savedPosition = Number(element.dataset.position) || 0;
+    const seekTime = Number(new URLSearchParams(location.hash.slice(1)).get("t"));
+    if (this.workspace && seekTime > 0) {
+      this.savedPosition = seekTime;
+      history.replaceState(null, "", location.pathname + location.search);
+    }
     this.saving = null;
     this.saveQueued = false;
     this.positionInFlight = null;
@@ -33,6 +38,14 @@ class VideoPlayer {
     const fullscreen = element.querySelector("[data-fullscreen]");
     const pip = element.querySelector("[data-pip]");
     const selectSeason = this.workspace?.querySelector("[data-go-on-change]");
+    const playlist = this.workspace?.querySelector(".playlist-episodes");
+    const selected = playlist?.querySelector(".selected");
+    if (selected) {
+      const offset = selected.getBoundingClientRect().top - playlist.getBoundingClientRect().top;
+      if (offset + selected.offsetHeight > playlist.clientHeight) {
+        playlist.scrollTop = offset - (playlist.clientHeight - selected.offsetHeight) / 2;
+      }
+    }
     const initialRate = Number(element.dataset.speed);
     if (Number.isFinite(initialRate) && initialRate > 0) {
       video.playbackRate = initialRate;
@@ -282,6 +295,7 @@ class VideoPlayer {
     window.clearTimeout(this.advanceTimer);
     const url = new URL(path, window.location.href);
     if (!this.video.paused) url.searchParams.set("autoplay", "1");
+    if (this.video.currentTime > 0) url.hash = "t=" + this.video.currentTime.toFixed(2);
     this.video.pause();
     await this.saving;
     await this.save();
@@ -305,3 +319,7 @@ class VideoPlayer {
 }
 
 document.querySelectorAll("[data-player]").forEach((element) => new VideoPlayer(element));
+
+document.querySelectorAll("[data-player-workspace]:not(:has([data-player])) [data-go-on-change]").forEach((season) => {
+  season.addEventListener("change", () => location.assign(season.value));
+});

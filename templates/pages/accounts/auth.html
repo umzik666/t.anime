@@ -1,68 +1,20 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{{ title }} · T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/account.css' %}?v=bea1eaa0">{% endblock %}
+{% block title %}{{ title }} — T.Anime{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block content %}
+{% url 'accounts:login' as login_url %}
 <div class="container auth-layout auth-{{ mode }}">
-  {% if mode == 'login' or mode == 'register' %}{% include "components/account_auth_art.html" %}{% endif %}
-  <section class="surface auth-panel stack">
-    {% if mode == 'reset' or mode == 'new-password' or mode == 'code' %}
-      {% if back_url %}{% url back_url as back %}{% else %}{% url 'accounts:login' as back %}{% endif %}
-      <a class="auth-back" href="{{ back }}">{% include "components/icon.html" with path="icons/arrow-back.svg" %} Вернуться</a>
-    {% endif %}
-    {% if mode == 'registered' %}<span class="auth-icon">{% include "components/icon.html" with path="icons/checkmark-circle.svg" %}</span>
-    {% elif mode == 'reset' or mode == 'new-password' %}<span class="auth-icon">{% include "components/icon.html" with path="icons/key.svg" %}</span>
-    {% elif mode == 'code' %}<span class="auth-icon">{% include "components/icon.html" with path="icons/mail.svg" %}</span>{% endif %}
-    <div class="auth-heading">
-      <h1>{{ title }}</h1>
-      {% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}
-      {% if recipient %}<p class="account-email">{{ recipient }}</p>{% endif %}
-    </div>
-    {% if mode == 'registered' %}
-      <article class="auth-registered-profile">
-        {% include "components/account_avatar.html" with avatar_profile=request.user.profile %}
-        <div><strong>{{ request.user.profile.name }}</strong><p class="muted account-email">{{ request.user.email }}</p></div>
-        <span class="badge">Почта подтверждена</span>
-      </article>
-      <a class="btn primary" href="{% url 'accounts:dashboard' %}">Открыть профиль</a>
-      <a class="btn secondary" href="{% url 'core:home' %}">Перейти на главную</a>
-    {% else %}
-      <form method="post" class="stack auth-form">
-        {% csrf_token %}
-        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-        {% if mode == 'login' %}
-          {{ form.non_field_errors }}
-          <div class="field">{{ form.identifier.label_tag }}{{ form.identifier }}{{ form.identifier.errors }}</div>
-          <div class="field">{{ form.password.label_tag }}
-            <div class="account-password">{{ form.password }}<button type="button" class="account-password-toggle" aria-label="Показать пароль" aria-pressed="false">{% include "components/icon.html" with path="icons/eye.svg" %}</button></div>
-            {{ form.password.errors }}
-          </div>
-          <div class="row spread"><label class="check-field">{{ form.remember }}Запомнить меня</label><a href="{% url 'accounts:password_reset' %}">Забыли пароль?</a></div>
-        {% else %}{% include "components/account_fields.html" %}{% endif %}
-        {% if mode == 'register' %}<a class="muted" href="{% url 'core:privacy' %}">Политика конфиденциальности</a>{% endif %}
-        <button class="btn primary" type="submit">
-          {% if mode == 'register' %}Зарегистрироваться{% elif mode == 'login' %}Войти{% elif mode == 'reset' %}Отправить код{% elif mode == 'new-password' %}Сохранить новый пароль{% else %}Подтвердить{% endif %}
-        </button>
-      </form>
-      {% if allow_resend %}<form method="post" class="auth-center">{% csrf_token %}<button class="btn text" name="resend" value="1">Отправить код повторно</button></form>{% endif %}
-      {% if mode == 'reset' or mode == 'new-password' %}
-        <aside class="auth-safety"><p class="muted">Никому не сообщайте код из письма.</p></aside>
-      {% endif %}
-      {% if mode == 'login' or mode == 'register' %}
-        {% if google_enabled %}
-          <p class="auth-divider muted">Или</p>
-          <form method="post" action="{% url 'accounts:google_start' %}">
-            {% csrf_token %}
-            {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-            {% if mode == 'register' %}<input type="hidden" name="signup" value="1">{% endif %}
-            <button class="btn secondary auth-google" type="submit">{% include "components/icon.html" with path="icons/google.svg" %}{% if mode == 'register' %}Регистрация через Google{% else %}Продолжить с Google{% endif %}</button>
-          </form>
-        {% endif %}
-      {% endif %}
-      {% if mode == 'login' %}<p class="auth-center">Нет аккаунта? <a href="{% url 'accounts:register' %}">Зарегистрироваться</a></p>{% endif %}
-      {% if mode == 'register' %}<p class="auth-center">Уже есть аккаунт? <a href="{% url 'accounts:login' %}">Войти</a></p>{% if has_pending_registration %}<a class="auth-center" href="{% url 'accounts:verify_email' %}">Продолжить подтверждение почты</a>{% endif %}{% endif %}
-    {% endif %}
-  </section>
+  {% if mode == "login" or mode == "register" %}
+    {% include "components/account_auth_art.html" %}
+    {% include "components/account_sign_in.html" %}
+  {% elif mode == "code" %}
+    {% include "components/account_verify.html" %}
+  {% elif mode == "registered" %}
+    {% include "components/account_welcome.html" %}
+  {% else %}
+    {% include "components/account_reset.html" %}
+  {% endif %}
 </div>
 {% endblock %}

@@ -20,8 +20,10 @@ class RegisterForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].label = "Имя пользователя"
-        self.fields["username"].widget.attrs["placeholder"] = "Например, Tanjiro_99"
-        self.fields["email"].widget.attrs["placeholder"] = "name@example.com"
+        self.fields["username"].widget.attrs.update({"placeholder": "Например, Umar_99", "autocomplete": "username"})
+        self.fields["username"].widget.attrs.pop("autofocus", None)
+        self.fields["email"].label = "Email"
+        self.fields["email"].widget.attrs.update({"placeholder": "name@gmail.com", "autocomplete": "email"})
         self.fields["password1"].widget.attrs["placeholder"] = "Минимум 8 символов"
         self.fields["password2"].widget.attrs["placeholder"] = "Повторите пароль"
 
@@ -41,7 +43,7 @@ class RegisterForm(UserCreationForm):
 class LoginForm(forms.Form):
     identifier = forms.CharField(
         label="Email или телефон", max_length=254, widget=forms.TextInput(attrs={
-            "placeholder": "name@example.com", "autocomplete": "username",
+            "placeholder": "name@gmail.com", "autocomplete": "username",
         }),
     )
     password = forms.CharField(label="Пароль", max_length=MAX_PASSWORD_LENGTH, strip=False, widget=forms.PasswordInput(attrs={
@@ -52,7 +54,7 @@ class LoginForm(forms.Form):
 
 class EmailForm(forms.Form):
     email = forms.EmailField(label="Электронная почта", widget=forms.EmailInput(attrs={
-        "placeholder": "name@example.com", "autocomplete": "email",
+        "placeholder": "name@gmail.com", "autocomplete": "email",
     }))
 
 
@@ -60,7 +62,7 @@ class CodeForm(forms.Form):
     code = forms.RegexField(
         r"^[0-9]{6}$", label="Шестизначный код", min_length=6, max_length=6,
         error_messages={"invalid": "Введите шесть цифр."},
-        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
+        widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric", "pattern": "[0-9]{6}"}),
     )
 
 
@@ -97,6 +99,13 @@ class AccountPasswordChangeForm(PasswordChangeForm):
 
 
 class AccountSetPasswordForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].label = "Пароль"
+        self.fields["new_password1"].widget.attrs["placeholder"] = "Минимум 8 символов"
+        self.fields["new_password2"].label = "Подтверждение пароля"
+        self.fields["new_password2"].widget.attrs["placeholder"] = "Повторите пароль"
+
     def clean_new_password1(self):
         password = self.cleaned_data["new_password1"]
         password_validation.validate_password(password, self.user)

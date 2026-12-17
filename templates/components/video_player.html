@@ -3,30 +3,35 @@
 {% if video_url %}
   <div class="video-player" data-player{% if progress_url %} data-progress-url="{{ progress_url }}"{% endif %} data-position="{{ initial_position|default:0|floatformat:'-2u' }}" data-speed="{{ initial_speed|default:1|floatformat:'-2u' }}"{% if next_url %} data-next-url="{{ next_url }}"{% endif %} data-previous-url="{{ previous_url }}" data-intro-end="{{ media_episode.intro_end|default:0|floatformat:'-2u' }}" data-outro-start="{{ media_episode.outro_start|default:0|floatformat:'-2u' }}">
     {% if progress_url %}<div hidden>{% csrf_token %}</div>{% endif %}
-    <video controls preload="metadata" playsinline{% if poster_url %} poster="{{ poster_url }}"{% endif %} src="{{ video_url }}"></video>
+    <video controls preload="metadata" playsinline{% if poster_url %} poster="{{ poster_url }}"{% endif %} src="{{ video_url }}">
+      {% if playback_demo and variant == "2" %}<track kind="captions" src="{% static 'media/preview.ru.vtt' %}" srclang="ru" label="Русский" default>{% endif %}
+    </video>
     <button type="button" class="btn primary video-big-play" data-play aria-label="Воспроизвести">
-      {% include "components/icon.html" with path="figma/3630896d2966eb16.svg" %}
+      {% include "components/icon.html" with path="icons/ui/play.svg" %}
     </button>
     <div class="video-panel">
+      {% if preview %}<span class="preview-time" data-current-time>00:00</span>{% endif %}
       <input class="video-seek" type="range" min="0" max="100" step="0.01" value="0" data-seek aria-label="Перемотка">
+      {% if preview %}<span class="preview-time" data-duration>00:00</span>{% endif %}
       <div class="video-toolbar">
         <button type="button" class="video-control" data-play aria-label="Воспроизвести">
-          <img src="{% static 'figma/3630896d2966eb16.svg' %}" data-play-icon alt="">
-          <img src="{% static 'figma/0b39cdd419d1473f.svg' %}" data-pause-icon alt="" hidden>
+          <img src="{% static 'icons/ui/play.svg' %}" data-play-icon alt="">
+          <img src="{% static 'icons/ui/pause.svg' %}" data-pause-icon alt="" hidden>
         </button>
         {% if next_url or previous_url %}
-          <button class="video-control" data-previous type="button" aria-label="Предыдущая серия" {% if not previous_url %}disabled{% endif %}>{% include "components/icon.html" with path="figma/8634e5f317fbd1fa.svg" %}</button>
-          <button class="video-control" data-next type="button" aria-label="Следующая серия" {% if not next_url %}disabled{% endif %}>{% include "components/icon.html" with path="figma/dae52f90a2ad3858.svg" %}</button>
+          <button class="video-control" data-previous type="button" aria-label="Предыдущая серия" {% if not previous_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/rewind.svg" %}</button>
+          <button class="video-control" data-next type="button" aria-label="Следующая серия" {% if not next_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/skip.svg" %}</button>
         {% endif %}
         <button class="video-control" data-mute type="button" aria-label="Отключить звук">
-          {% include "components/icon.html" with path="figma/3c3b0715814e6b61.svg" %}
+          {% include "components/icon.html" with path="icons/ui/volume.svg" %}
         </button>
         <input class="video-volume" type="range" min="0" max="1" step="0.01" value="1" data-volume aria-label="Громкость">
-        <output class="video-time"><span data-current-time>00:00</span> / <span data-duration>00:00</span></output>
+        {% if not preview %}<output class="video-time"><span data-current-time>00:00</span> / <span data-duration>00:00</span></output>{% endif %}
         <div class="video-toolbar-end">
           {% if media_label %}<span class="badge video-badge">{{ media_label }}</span>{% endif %}
+          {% if resolution %}<span class="badge video-badge video-resolution">{{ resolution }}</span>{% endif %}
           <details class="dropdown video-settings">
-            <summary class="video-control" aria-label="Скорость воспроизведения">{% include "components/icon.html" with path="figma/04bfeaa0b8bec80c.svg" %}</summary>
+            <summary class="video-control" aria-label="Скорость воспроизведения">{% include "components/icon.html" with path="icons/ui/settings.svg" %}</summary>
             <div class="dropdown-menu">
               <label class="field">Скорость
                 <select data-speed-select>
@@ -36,8 +41,8 @@
               </label>
             </div>
           </details>
-          <button class="video-control" data-pip type="button" aria-label="Картинка в картинке">{% include "components/icon.html" with path="figma/2fa9a5ce0b4b8769.svg" %}</button>
-          <button class="video-control" data-fullscreen type="button" aria-label="Полноэкранный режим">{% include "components/icon.html" with path="figma/3153c7186f2c3c04.svg" %}</button>
+          <button class="video-control" data-pip type="button" aria-label="Картинка в картинке">{% include "components/icon.html" with path="icons/ui/picture-in-picture.svg" %}</button>
+          <button class="video-control" data-fullscreen type="button" aria-label="Полноэкранный режим">{% include "components/icon.html" with path="icons/ui/fullscreen.svg" %}</button>
         </div>
       </div>
     </div>

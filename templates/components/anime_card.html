@@ -9,13 +9,13 @@
         <h3>{{ item.card_title }}</h3>
         <div class="row spread anime-card-year">
           <span>{{ item.year }}</span>
-          <span class="rating">{% include "components/icon.html" with path="figma/52cbd331befa98ba.svg" %} {{ item.rating|floatformat:"-2u" }}</span>
+          <span class="rating">{% include "components/icon.html" with path="icons/ui/card-star.svg" %} {{ item.rating|floatformat:"1u" }}</span>
         </div>
       </div>
-      <p class="anime-card-genres">{{ item.genres.all|join:", " }}</p>
+      <p class="anime-card-genres">{{ item.ordered_genres|slice:":2"|join:", " }}</p>
     </div>
   </a>
   <a class="btn primary anime-card-watch" href="{{ item.watch_url }}" aria-label="Смотреть {{ item.title }}">
-    {% include "components/icon.html" with path="figma/c92eebf0dd43e6c6.svg" %} Смотреть
+    {% include "components/icon.html" with path="icons/ui/watch-small.svg" %} Смотреть
   </a>
 </article>

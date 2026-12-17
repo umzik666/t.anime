@@ -2,38 +2,28 @@
 {% url 'core:home' as home_url %}
 {% url 'anime:catalog' as catalog_url %}
 {% url 'anime:genres' as genres_url %}
-{% url 'minigames:index' as quiz_url %}
-<header class="site-header{% if tall_header %} site-header-tall{% endif %}{% if not request.user.is_authenticated %} site-header-guest{% endif %}">
+{% url 'minigames:index' as game_url %}
+{% url 'accounts:login' as login_url %}
+<header class="site-header{% if guest or not request.user.is_authenticated and not compact %} site-header-guest{% endif %}">
   <div class="container header-inner">
     <a class="wordmark" href="{{ home_url }}">T.Anime</a>
     <nav class="header-nav" aria-label="Основная навигация">
       <a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>Главная</a>
       <a href="{{ catalog_url }}"{% if request.path == catalog_url %} aria-current="page"{% endif %}>Каталог</a>
       <a href="{{ genres_url }}"{% if request.path == genres_url %} aria-current="page"{% endif %}>Жанры</a>
-      <a href="{{ quiz_url }}"{% if request.path == quiz_url %} aria-current="page"{% endif %}>Викторина</a>
+      <a href="{{ game_url }}"{% if request.path == game_url %} aria-current="page"{% endif %}>Мини-игра</a>
     </nav>
     <form action="{% url 'core:search' %}" method="get" class="header-search" role="search">
-      <button type="submit" aria-label="Поиск аниме"><img src="{% static 'icons/search.svg' %}" alt=""></button>
-      <input type="search" name="q" aria-label="Поиск аниме" placeholder="Поиск аниме" value="{{ request.GET.q }}">
+      <button type="submit" aria-label="Найти">{% include "components/icon.html" with path="icons/ui/search.svg" %}</button>
+      <input type="search" name="q" aria-label="Поиск аниме" placeholder="Поиск аниме" maxlength="100" value="{% if request.resolver_match.view_name == 'core:search' %}{{ filters.q }}{% endif %}">
     </form>
     <div class="header-account">
-      {% if request.user.is_authenticated %}
-        {% url 'accounts:dashboard' as account_url %}
-        <details class="dropdown account-dropdown">
-          <summary class="header-person" aria-label="Меню аккаунта">
-            <img src="{% static 'icons/person.svg' %}" alt="">
-          </summary>
-          <div class="dropdown-menu">
-            <a href="{{ account_url }}">Личный кабинет</a>
-            <a href="{% url 'accounts:favorites' %}">Избранное</a>
-            <a href="{% url 'notifications:index' %}">Уведомления</a>
-            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Выйти</button></form>
-          </div>
-        </details>
+      {% if request.user.is_authenticated and not guest or compact %}
+        <a class="header-person" href="{% url 'accounts:dashboard' %}" aria-label="Личный кабинет">{% include "components/icon.html" with path="icons/ui/account.svg" %}</a>
       {% else %}
-        {% url 'accounts:login' as login_url %}
         <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
         <a class="btn primary header-register" href="{% url 'accounts:register' %}">Регистрация</a>
+        <a class="header-person" href="{{ login_url }}" aria-label="Войти в личный кабинет">{% include "components/icon.html" with path="icons/ui/guest.svg" %}</a>
       {% endif %}
     </div>
   </div>

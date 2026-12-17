@@ -1,3 +1,4 @@
+import math
 import secrets
 from datetime import timedelta
 
@@ -21,7 +22,9 @@ SESSION_LOGIN = "pending_account_login"
 DUMMY_PASSWORD = make_password(secrets.token_urlsafe(32))
 
 
-def auth_page(request, *, title, form=None, mode="form", **context):
+def auth_page(request, *, title, mode, form=None, **context):
+    if form:
+        form.label_suffix = ""
     return render(request, "pages/accounts/auth.html", {
         "title": title, "form": form, "mode": mode,
         "google_enabled": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
@@ -89,7 +92,7 @@ def login_view(request):
     return auth_page(request, title="Добро пожаловать", form=form, mode="login", next_url=next_url,
                      subtitle="Войдите в свой аккаунт для доступа к избранному и истории")
 
-
+#пасхалка ;)
 @require_http_methods(["GET", "HEAD", "POST"])
 def login_otp(request):
     pending = request.session.get(SESSION_LOGIN)
@@ -137,17 +140,23 @@ def register(request):
                 form.add_error(None, "Имя пользователя или адрес уже используются.")
             else:
                 return redirect("accounts:verify_email")
-    return auth_page(request, title="Создать аккаунт", subtitle="Заполните данные для регистрации",
+    return auth_page(request, title="Создать аккаунт", subtitle="Заполните данные для мгновенной регистрации",
                      form=form, mode="register", has_pending_registration=bool(challenge_id))
 
 
 def anonymous_code_context(request, purpose, challenge, form, **context):
     recover = purpose == EmailChallenge.Purpose.RESET
+    sent_at = request.session.get(f"email_sent_{purpose}", 0)
+    delay = max(0, math.ceil(sent_at + 45 - timezone.now().timestamp()))
     return auth_page(
         request, title="Код восстановления" if recover else "Подтвердите почту", form=form, mode="code",
         recipient=challenge.recipient if challenge else request.session.get("recovery_email", ""),
         allow_resend=True, back_url="accounts:password_reset" if recover else "accounts:register",
-        subtitle="Введите шестизначный код из письма. Код действует 10 минут.", **context,
+        recover=recover, resend_after=delay,
+        subtitle=(
+            "Введите шестизначный код из письма, чтобы восстановить доступ к аккаунту."
+            if recover else "Мы отправили 6-значный код подтверждения на ваш адрес электронной почты:"
+        ), **context,
     )
 
 
@@ -161,6 +170,7 @@ def resend_if_allowed(request, purpose, challenge):
         issue_challenge(request, purpose, challenge.user, challenge.recipient)
         messages.success(request, "Код запрошен повторно.")
     else:
+        request.session[f"email_sent_{purpose}"] = timezone.now().timestamp()
         messages.info(request, EMAIL_SENT)
 
 
@@ -207,8 +217,11 @@ def verify_email(request):
 def registered(request):
     if not request.user.is_authenticated:
         return redirect("accounts:login")
-    return auth_page(request, title="Аккаунт успешно создан!", mode="registered",
-                     subtitle="Теперь вы можете сохранять аниме и писать отзывы.")
+    return auth_page(
+        request, title="Аккаунт успешно создан!", mode="registered",
+        subtitle="Добро пожаловать в сообщество T.Anime! Ваш профиль активирован, теперь вам доступны "
+                 "просмотр в высоком качестве, списки избранного и участие в мини-играх.",
+    )
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -224,13 +237,14 @@ def password_reset(request):
             if old_id:
                 EmailChallenge.objects.filter(pk=old_id, purpose=EmailChallenge.Purpose.RESET).delete()
             request.session["recovery_email"] = email
+            request.session["email_sent_reset"] = timezone.now().timestamp()
             user = User.objects.filter(email__iexact=email, is_active=True, email_verified_at__isnull=False).first()
             if allowed and user:
                 issue_challenge(request, EmailChallenge.Purpose.RESET, user, user.email)
-            messages.info(request, EMAIL_SENT)
             return redirect("accounts:password_reset_code")
     return auth_page(request, title="Забыли пароль?", form=form, mode="reset",
-                     subtitle="Укажите email, привязанный к вашему аккаунту T.Anime.")
+                     subtitle="Укажите Email, привязанный к вашему аккаунту T.Anime. Мы отправим "
+                              "одноразовый шестизначный код для восстановления доступа.")
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -278,4 +292,4 @@ def password_reset_new(request):
         messages.success(request, "Пароль сохранён. Войдите снова.")
         return redirect("accounts:login")
     return auth_page(request, title="Новый пароль", form=form, mode="new-password",
-                     subtitle="После сохранения войдите в аккаунт с новым паролем.")
+                     subtitle="Используйте не менее 8 символов. После сохранения войдите в аккаунт с новым паролем.")

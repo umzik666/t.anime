@@ -1,31 +1,35 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "pages/browse_base.html" %}
+{% load display %}
 {% block title %}Каталог аниме — T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}?v=342ee71b">{% endblock %}
 {% block content %}
 {% url 'anime:catalog' as catalog_url %}
 <div class="container browse-page">
   <div class="row spread catalog-heading">
-    <h1>Каталог аниме</h1>
-    <p class="muted">Найдено {{ page_obj.paginator.count }} аниме</p>
+    <h1>{% if current_genre %}Аниме в жанре «{{ current_genre.title }}»{% else %}Каталог аниме{% endif %}</h1>
+    <p class="muted">Найдено {{ page_obj.paginator.count|grouped }} аниме</p>
   </div>
   <form class="catalog-layout" action="{{ catalog_url }}" method="get">
-    <aside class="surface catalog-filters" aria-label="Фильтры каталога">
+    <button class="btn secondary filter-toggle" type="button" aria-expanded="false" aria-controls="catalog-filters" data-disclosure hidden>
+      {% include "components/icon.html" with path="icons/ui/filters.svg" %} Фильтры
+    </button>
+    <aside class="surface catalog-filters" id="catalog-filters" aria-label="Фильтры каталога">
       <h2>Фильтры</h2>
       <fieldset>
-        <legend>Жанры</legend>
+        <legend><button type="button" data-open-dialog="all-genres" title="Выбрать из всех жанров" aria-haspopup="dialog">Жанры</button></legend>
         <label class="check-field"><input type="checkbox" data-clear-group="genre"{% if not filters.genres %} checked{% endif %}> Все жанры</label>
         {% for genre in catalog_genres %}
           <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.title }}</label>
         {% endfor %}
-        {% if extra_catalog_genres %}
-          <details class="catalog-extra-genres" data-expand-selected>
-            <summary>Другие жанры</summary>
+        <dialog id="all-genres" class="modal" aria-labelledby="genre-dialog-title">
+          <h2 id="genre-dialog-title">Другие жанры</h2>
+          <button type="button" class="modal-close" data-close-dialog aria-label="Закрыть">×</button>
+          <div class="filter-chips">
             {% for genre in extra_catalog_genres %}
-              <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.title }}</label>
+              <label class="check-field"><input type="checkbox" name="genre" value="{{ genre.slug }}"> {{ genre.title }}</label>
             {% endfor %}
-          </details>
-        {% endif %}
+          </div>
+          <button class="btn" type="submit">Применить</button>
+        </dialog>
       </fieldset>
       <fieldset>
         <legend>Год выпуска</legend>
@@ -48,7 +52,7 @@
       <fieldset>
         <legend>Тип</legend>
         {% for value, label in kinds %}
-          <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds %} checked{% endif %}> {{ label }}</label>
+          <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds or not request.GET and value == 'tv' %} checked{% endif %}> {{ label }}</label>
         {% endfor %}
       </fieldset>
       <fieldset>
@@ -56,7 +60,7 @@
         <div class="filter-chips rating-chips">
           {% for minimum in "789" %}
             <label class="filter-chip">
-              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating == minimum %} checked{% endif %}>
+              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating == minimum or not request.GET and minimum == '7' %} checked{% endif %}>
               <span class="btn compact secondary">≥ {{ minimum }}.0</span>
             </label>
           {% endfor %}
@@ -75,7 +79,7 @@
     <section class="catalog-results" aria-label="Аниме">
       <div class="catalog-toolbar">
         <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск аниме" aria-label="Поиск аниме">
-        <label for="catalog-sort" class="muted small">Сортировка</label>
+        <label for="catalog-sort" class="muted small">Сортировка:</label>
         <select id="catalog-sort" name="sort" data-submit-on-change>
           <option value="popular"{% if filters.sort == 'popular' %} selected{% endif %}>По популярности</option>
           <option value="rating"{% if filters.sort == 'rating' %} selected{% endif %}>По рейтингу</option>

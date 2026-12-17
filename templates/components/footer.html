@@ -2,9 +2,10 @@
   <div class="container footer-inner">
     <div class="footer-brand">
       <a class="wordmark" href="{% url 'core:home' %}">T.Anime</a>
-      <p>© {% now "Y" %} T.Anime</p>
+      <p>© {% now "Y" %} T.ANIME Все права защищены.</p>
     </div>
     <button type="button" class="footer-link" data-open-dialog="footer-about">О проекте</button>
+    <button type="button" class="footer-link" data-open-dialog="footer-contact">Контакты</button>
     <a class="footer-link" href="{% url 'core:privacy' %}">Политика конфиденциальности</a>
     <a class="footer-link" href="{% url 'anime:catalog' %}">Каталог</a>
     <a class="footer-link" href="{% url 'anime:genres' %}">Жанры</a>
@@ -12,8 +13,17 @@
   <dialog class="modal" id="footer-about" aria-labelledby="footer-about-title">
     <form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button></form>
     <h2 id="footer-about-title">О проекте</h2>
-    <p>T.Anime — учебный проект про аниме. Соберите список на вечер или обсудите концовку в отзывах. Если войдёте в аккаунт, плеер запомнит, где вы остановились.</p>
-    <p>Вместо полных серий в тестовом каталоге играет короткий ролик.</p>
-    <a class="btn primary" href="{% url 'anime:catalog' %}">Открыть каталог</a>
+    <p>В T.Anime можно смотреть аниме, собирать списки, оставлять отзывы и играть с друзьями в «Угадай опенинг».</p>
+    <a class="btn" href="{% url 'anime:catalog' %}">Открыть каталог</a>
+  </dialog>
+  <dialog class="modal" id="footer-contact" aria-labelledby="footer-contact-title">
+    <form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button></form>
+    <h2 id="footer-contact-title">Контакты</h2>
+    {% if site_contact_email %}
+      <a class="btn secondary" href="mailto:{{ site_contact_email }}">{{ site_contact_email }}</a>
+    {% else %}
+      <p>Связаться с редакцией по почте пока нельзя.</p>
+      <a class="btn secondary" href="{% url 'core:privacy' %}">Политика конфиденциальности</a>
+    {% endif %}
   </dialog>
 </footer>

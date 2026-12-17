@@ -69,18 +69,6 @@
 .account-profile-header { display: flex; align-items: center; gap: 16px; padding: 24px; }
 .account-profile-header small { font: 500 var(--body-size)/var(--line-height) var(--font-body); }
 .account-profile-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.account-avatar {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  background: var(--brand-700);
-  border-radius: var(--radius);
-  overflow: hidden;
-  flex: none;
-}
-.account-avatar > img:not(.icon) { width: 100%; height: 100%; object-fit: cover; }
-.account-avatar > .icon { width: 30%; height: 30%; }
 .avatar-dashboard { width: 80px; height: 80px; }
 .avatar-public { width: 100px; height: 100px; }
 .avatar-edit { width: 140px; height: 140px; }

@@ -1,98 +1,126 @@
-{% extends "base.html" %}
-{% load static %}
-{% block title %}Поиск аниме — T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/browse.css' %}?v=342ee71b">{% endblock %}
+{% extends "pages/browse_base.html" %}
+{% load display %}
+{% block title %}Поиск{% if filters.q %} «{{ filters.q }}»{% endif %} — T.Anime{% endblock %}
 {% block content %}
 {% url 'core:search' as search_url %}
-{% url 'anime:catalog' as catalog_url %}
 <form action="{{ search_url }}" method="get" class="container browse-page search-page">
-  <div class="search-panel">
-    <h1>Поиск аниме</h1>
-    <div class="search-input-row">
-      <label class="row">
-        {% include "components/icon.html" with path="icons/search.svg" %}
-        <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск аниме" aria-label="Поиск аниме">
-      </label>
-      <button class="btn primary" type="submit">Найти</button>
-    </div>
-    <fieldset class="row wrap search-categories" aria-label="Категории результатов">
-      <label class="filter-chip"><input type="radio" name="category" value="all" data-submit-on-change{% if not filters.category or filters.category == 'all' %} checked{% endif %}><span class="btn secondary">Все результаты {{ category_counts.all|default:0 }}</span></label>
-      <label class="filter-chip"><input type="radio" name="category" value="anime" data-submit-on-change{% if filters.category == 'anime' %} checked{% endif %}><span class="btn secondary">Аниме {{ category_counts.anime|default:0 }}</span></label>
-      <label class="filter-chip"><input type="radio" name="category" value="characters" data-submit-on-change{% if filters.category == 'characters' %} checked{% endif %}><span class="btn secondary">Персонажи {{ category_counts.characters|default:0 }}</span></label>
-      <label class="filter-chip"><input type="radio" name="category" value="users" data-submit-on-change{% if filters.category == 'users' %} checked{% endif %}><span class="btn secondary">Пользователи {{ category_counts.users|default:0 }}</span></label>
-    </fieldset>
-  </div>
-  <section class="surface search-filter-box">
-    <div class="row spread">
-      <h2>Уточнить поиск</h2>
-      <a class="btn secondary" href="{{ search_url }}?q={{ filters.q|urlencode }}">Сбросить</a>
-    </div>
-    <div class="search-filters">
-      <fieldset>
-        <legend>Формат</legend>
-        <div class="filter-chips">
-          <label class="filter-chip"><input type="radio" name="kind" value="" data-submit-on-change{% if not filters.kinds %} checked{% endif %}><span class="btn secondary">Все форматы</span></label>
-          <label class="filter-chip"><input type="radio" name="kind" value="tv" data-submit-on-change{% if 'tv' in filters.kinds %} checked{% endif %}><span class="btn secondary">Сериалы ({{ format_counts.tv|default:0 }})</span></label>
-          <label class="filter-chip"><input type="radio" name="kind" value="movie" data-submit-on-change{% if 'movie' in filters.kinds %} checked{% endif %}><span class="btn secondary">Фильмы ({{ format_counts.movie|default:0 }})</span></label>
-          <label class="filter-chip"><input type="radio" name="kind" value="special" data-submit-on-change{% if 'special' in filters.kinds %} checked{% endif %}><span class="btn secondary">OVA / Спешлы ({{ format_counts.special|default:0 }})</span></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Период выхода</legend>
-        <div class="filter-chips">
-          <label class="check-field"><input type="checkbox" name="period" value="2020-2024" data-submit-on-change{% if '2020-2024' in filters.periods %} checked{% endif %}> 2020–2024</label>
-          <label class="check-field"><input type="checkbox" name="period" value="2015-2019" data-submit-on-change{% if '2015-2019' in filters.periods %} checked{% endif %}> 2015–2019</label>
-          <label class="check-field"><input type="checkbox" name="period" value="2010-2014" data-submit-on-change{% if '2010-2014' in filters.periods %} checked{% endif %}> 2010–2014</label>
-          <label class="check-field"><input type="checkbox" name="period" value="before-2010" data-submit-on-change{% if 'before-2010' in filters.periods %} checked{% endif %}> Ранее 2010</label>
-        </div>
-      </fieldset>
-      <fieldset class="stack">
-        <legend>Перевод</legend>
-        <label class="check-field"><input type="checkbox" name="translation" value="dub" data-submit-on-change{% if 'dub' in filters.translations %} checked{% endif %}> Русская озвучка</label>
-        <label class="check-field"><input type="checkbox" name="translation" value="sub" data-submit-on-change{% if 'sub' in filters.translations %} checked{% endif %}> Субтитры</label>
-      </fieldset>
-    </div>
-  </section>
-  {% if page_obj.object_list or characters or users %}
+  <input type="hidden" name="q" value="{{ filters.q }}">
+  <input type="hidden" name="category" value="{{ filters.category }}">
+  <nav class="row wrap search-categories" aria-label="Категории результатов">
+    <a class="btn secondary{% if filters.category == 'all' %} current{% endif %}" href="{% querystring category='all' page=None sort=None %}">Все результаты {{ category_counts.all }}</a>
+    <a class="btn secondary{% if filters.category == 'anime' %} current{% endif %}" href="{% querystring category='anime' page=None sort=None %}">Аниме {{ category_counts.anime }}</a>
+    <a class="btn secondary{% if filters.category == 'users' %} current{% endif %}" href="{% querystring category='users' page=None sort=None %}">Пользователи {{ category_counts.users }}</a>
+  </nav>
+  {% if filters.category == 'all' or filters.category == 'anime' %}
+    <section class="surface search-filter-box">
+      <div class="row spread">
+        <h2>Уточнить поиск</h2>
+        <a class="btn secondary" href="{{ search_url }}?q={{ filters.q|urlencode }}&amp;category={{ filters.category }}">Сбросить</a>
+      </div>
+      <div class="search-filters">
+        <fieldset>
+          <legend>Формат релиза</legend>
+          <div class="release-formats">
+            <label class="filter-chip"><input type="radio" name="kind" value="" data-submit-on-change{% if not filters.kinds %} checked{% endif %}><span class="btn secondary">Все форматы</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="tv" data-submit-on-change{% if 'tv' in filters.kinds %} checked{% endif %}><span class="btn secondary">Сериалы ({{ format_counts.tv|default:0 }})</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="movie" data-submit-on-change{% if 'movie' in filters.kinds %} checked{% endif %}><span class="btn secondary">Фильмы ({{ format_counts.movie|default:0 }})</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="extra" data-submit-on-change{% if 'ova' in filters.kinds or 'ona' in filters.kinds or 'special' in filters.kinds %} checked{% endif %}><span class="btn secondary">OVA и спецвыпуски ({{ format_counts.extra }})</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Период выхода</legend>
+          <div class="filter-chips">
+            {% for value,label in periods %}
+              <label class="check-field"><input type="checkbox" name="period" value="{{ value }}" data-submit-on-change{% if value in filters.periods %} checked{% endif %}> {{ label }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Озвучка / перевод</legend>
+          <label class="check-field"><input type="checkbox" name="translation" value="dub" data-submit-on-change{% if 'dub' in filters.translations %} checked{% endif %}> Русская озвучка</label>
+          <label class="check-field"><input type="checkbox" name="translation" value="sub" data-submit-on-change{% if 'sub' in filters.translations %} checked{% endif %}> Субтитры</label>
+        </fieldset>
+      </div>
+    </section>
+  {% endif %}
+  <noscript><button type="submit" class="btn">Применить</button></noscript>
+  {% if result_count %}
     <section class="search-result-list" aria-label="Результаты поиска">
-      {% if page_obj.object_list %}
-        <div class="row spread">
-          <p>{% if filters.q %}По запросу «{{ filters.q }}» найдено {{ page_obj.paginator.count }} аниме{% else %}Найдено {{ page_obj.paginator.count }} аниме{% endif %}</p>
+      <div class="row spread search-result-header">
+        <h1>
+          {% if filters.category == "users" %}
+            Найдено {{ result_count }} {{ result_count|counted:"пользователь,пользователя,пользователей" }}
+          {% elif filters.category == "anime" %}
+            {% if filters.q %}По запросу «{{ filters.q }}» найдено{% else %}Найдено{% endif %} {{ result_count }} аниме
+          {% else %}
+            По запросу «{{ filters.q }}» {{ result_count }} {{ result_count|counted:"результат,результата,результатов" }}
+          {% endif %}
+        </h1>
+        {% if filters.category != "characters" %}
           <select class="search-result-sort" name="sort" aria-label="Сортировка" data-submit-on-change>
-            <option value="relevance"{% if filters.sort == 'relevance' %} selected{% endif %}>По совпадению</option>
-            <option value="popular"{% if filters.sort == 'popular' %} selected{% endif %}>По популярности</option>
-            <option value="rating"{% if filters.sort == 'rating' %} selected{% endif %}>По рейтингу</option>
+            <option value="relevance"{% if filters.sort == 'relevance' %} selected{% endif %}>По релевантности</option>
+            {% if filters.category == "users" %}
+              <option value="name"{% if filters.sort == 'name' %} selected{% endif %}>По имени</option>
+            {% else %}
+              <option value="oldest"{% if filters.sort == 'oldest' %} selected{% endif %}>По возрастанию</option>
+              <option value="popular"{% if filters.sort == 'popular' %} selected{% endif %}>По популярности</option>
+              <option value="rating"{% if filters.sort == 'rating' %} selected{% endif %}>По рейтингу</option>
+            {% endif %}
             <option value="newest"{% if filters.sort == 'newest' %} selected{% endif %}>Сначала новые</option>
           </select>
-        </div>
-        {% for item in page_obj %}{% include "components/search_result_card.html" with item=item %}{% endfor %}
-        <div class="row spread">
-          <p class="muted">Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ page_obj.paginator.count }} результатов</p>
-          {% include 'components/pagination.html' with numbers_only=True %}
-        </div>
+        {% endif %}
+      </div>
+      {% if filters.category == 'all' or filters.category == 'anime' %}
+        {% for item in page_obj %}{% include "components/search_result_card.html" %}{% endfor %}
       {% endif %}
-      {% if characters %}
-        <h2>Персонажи</h2>
-        {% for character in characters %}
+      {% if filters.category == "users" or users %}
+        {% if users %}<h2><a href="{% querystring category='users' page=None sort=None %}">Пользователи ({{ category_counts.users }})</a></h2>{% endif %}
+        {% for profile in users|default:page_obj %}
           <article class="surface search-result-person">
+            {% include "components/account_avatar.html" with avatar_profile=profile size="search" %}
+            <div>
+              <div class="row wrap">
+                <h2>{{ profile.name }}</h2>
+                {% if profile.has_plus %}<span class="premium-badge">T+ Премиум</span>{% endif %}
+              </div>
+              <p class="muted">@{{ profile.user.username }}</p>
+              <p>{{ profile.bio|default:"Нет описания"|truncatechars:135 }}</p>
+              {% if profile.show_join_date %}
+                <p class="row small">{% include "components/icon.html" with path="icons/calendar.svg" %} На сайте с {{ profile.user.date_joined|date:"E Y" }}</p>
+              {% endif %}
+            </div>
+            <a class="btn secondary" href="{% url 'accounts:public_profile' profile.user.username %}">Посмотреть профиль</a>
+          </article>
+        {% endfor %}
+      {% endif %}
+      {% if filters.category == 'characters' or characters %}
+        {% if characters %}<h2><a href="{% querystring category='characters' page=None %}">Персонажи ({{ category_counts.characters }})</a></h2>{% endif %}
+        {% for character in characters|default:page_obj %}
+          <a class="surface search-character" href="{{ character.anime.get_absolute_url }}">
             <h3>{{ character.name }}</h3>
-            <p class="muted">{{ character.role }}{% if character.voice_actor %} · {{ character.voice_actor }}{% endif %}</p>
-            <a class="btn text" href="{{ character.anime.get_absolute_url }}">{{ character.anime.title }}</a>
-          </article>
+            <p class="muted">{{ character.anime.title }}{% if character.role %} · {{ character.role }}{% endif %}</p>
+          </a>
         {% endfor %}
       {% endif %}
-      {% if users %}
-        <h2>Пользователи</h2>
-        {% for profile in users %}
-          <article class="surface search-result-person">
-            {% url 'accounts:public_profile' profile.user.username as public_profile_url %}
-            <h3>{% if public_profile_url %}<a href="{{ public_profile_url }}">{{ profile.display_name|default:profile.user.username }}</a>{% else %}{{ profile.display_name|default:profile.user.username }}{% endif %}</h3>
-          </article>
-        {% endfor %}
+      {% if page_obj %}
+        <div class="row spread wrap search-pagination">
+          <p class="muted">Показано {{ page_obj.start_index }}–{{ page_obj.end_index }} из {{ page_obj.paginator.count }} {% if filters.category == "users" %}{{ page_obj.paginator.count|counted:"пользователя,пользователей,пользователей" }}{% else %}{{ page_obj.paginator.count|counted:"результата,результатов,результатов" }}{% endif %}</p>
+          {% include "components/pagination.html" with numbers_only=True %}
+        </div>
       {% endif %}
     </section>
   {% else %}
-    {% include "components/empty_state.html" with heading="Ничего не найдено" text="Проверьте название или снимите часть фильтров." action_url=catalog_url action_label="Вернуться в каталог" icon_path="icons/search.svg" %}
+    <section class="surface empty-state search-empty">
+      <span class="empty-state-icon">{% include "components/icon.html" with path="icons/ui/search-empty.svg" %}</span>
+      <h2>Ничего не найдено</h2>
+      <p>По запросу «{{ filters.q }}» ничего не нашлось.<br>
+        {% if suggestion %}Возможно, вы имели в виду «{{ suggestion }}»?{% else %}Проверьте название или снимите часть фильтров.{% endif %}
+      </p>
+      <div class="row">
+        <a class="btn secondary" href="{% url 'anime:catalog' %}">Вернуться в каталог</a>
+        {% if suggestion %}<a class="btn" href="{{ search_url }}?q={{ suggestion|urlencode }}">Искать «{{ suggestion }}»</a>{% endif %}
+      </div>
+    </section>
   {% endif %}
 </form>
 {% endblock %}

@@ -1,14 +1,13 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static display %}
 {% block title %}{{ anime.title }} — {{ episode.number }} серия — T.Anime{% endblock %}
-{% block header %}{% include "components/header.html" with tall_header=True %}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/player.css' %}">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/player.js' %}" defer></script>{% endblock %}
 {% block content %}
 {% with suffix=playback_suffix %}
   <div class="container watch-page" data-player-workspace data-start-playing="{% if request.GET.autoplay == '1' %}true{% else %}false{% endif %}"{% if request.user.is_authenticated %} data-playback-preferences-url="{% url 'player:preferences' %}"{% endif %}>
     <nav class="watch-back" aria-label="Навигация по странице">
-      <a class="row" href="{{ anime.get_absolute_url }}">{% include "components/icon.html" with path="figma/1e4e6c70d6f85d07.svg" %} Назад к странице аниме</a>
+      <a class="row" href="{{ anime.get_absolute_url }}">{% include "components/icon.html" with path="icons/ui/back.svg" %} Назад к странице аниме</a>
     </nav>
     <div class="watch-layout">
       <div class="watch-main">
@@ -16,35 +15,35 @@
           {% include 'components/video_player.html' with media_episode=episode source_url=playback_video_url poster_url=poster next_url=next_url previous_url=previous_url media_label=playback_label progress_url=progress_url initial_position=resume_position initial_speed=default_speed %}
         {% endwith %}
         <section class="surface watch-info">
-          <div class="row small muted"><span class="badge">Серия {{ episode.number|stringformat:"02d" }}</span><span>{{ anime.get_kind_display }} · {{ anime.get_status_display|lower }}</span></div>
+          <div class="row small muted"><span class="badge">Серия {{ episode.number|stringformat:"02d" }}</span><span>{{ anime.get_kind_display }} · {% if anime.status == "finished" %}выпуск завершён{% else %}{{ anime.get_status_display|lower }}{% endif %}</span></div>
           <h1>{{ anime.title }} — {{ episode.number }} серия{% if episode.title %}: {{ episode.title }}{% endif %}</h1>
           <ul class="watch-meta muted small">
-            <li>Сезон {{ episode.season.number }}{% if episode.season.title %} ({{ episode.season.title }}){% endif %}</li>
-            {% if playback_label %}<li>Видео: {{ playback_label }}</li>{% endif %}
-            <li>Хронометраж: {{ episode.duration_display }}</li>
+            <li>Сезон {{ episode.season.number }}{% if episode.season.title or episode.season.year %} ({{ episode.season.title|default:episode.season.year }}){% endif %}</li>
+            {% if playback_label %}<li>{% if playback_demo %}Видео: заставка T.Anime{% else %}Озвучка: {{ playback_label|lower }}{% endif %}</li>{% endif %}
+            {% if episode.duration %}<li>Хронометраж: {% if episode_minutes %}{{ episode_minutes }} мин.{% else %}{{ episode.duration }} сек.{% endif %}</li>{% endif %}
             {% if anime.age_rating %}<li>Возрастной рейтинг: {{ anime.age_rating }}</li>{% endif %}
           </ul>
           <div class="row watch-actions">
             {% if previous_episode %}
-              <a class="btn secondary" href="{{ previous_episode.get_absolute_url }}{{ suffix }}">{% include "components/icon.html" with path="figma/3b63854c9a1d310b.svg" %} Предыдущая</a>
+              <a class="btn secondary" href="{{ previous_episode.get_absolute_url }}{{ suffix }}">{% include "components/icon.html" with path="icons/ui/previous.svg" %} Предыдущая</a>
             {% else %}
-              <button type="button" class="btn secondary" disabled>{% include "components/icon.html" with path="figma/3b63854c9a1d310b.svg" %} Предыдущая</button>
+              <button type="button" class="btn secondary" disabled>{% include "components/icon.html" with path="icons/ui/previous.svg" %} Предыдущая</button>
             {% endif %}
             {% if next_episode %}
-              <a class="btn primary" href="{{ next_episode.get_absolute_url }}{{ suffix }}">{% include "components/icon.html" with path="figma/011112b37a10d0ad.svg" %} Следующая</a>
+              <a class="btn primary" href="{{ next_episode.get_absolute_url }}{{ suffix }}">{% include "components/icon.html" with path="icons/ui/next.svg" %} Следующая</a>
             {% else %}
-              <button type="button" class="btn primary" disabled>{% include "components/icon.html" with path="figma/011112b37a10d0ad.svg" %} Следующая</button>
+              <button type="button" class="btn primary" disabled>{% include "components/icon.html" with path="icons/ui/next.svg" %} Следующая</button>
             {% endif %}
             {% if request.user.is_authenticated %}
               <form method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
                 <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button class="btn icon-button" type="submit" aria-label="Избранное" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% include "components/icon.html" with path="figma/62d165f326c2726b.svg" %}</button>
+                <button class="btn icon-button" type="submit" aria-label="Избранное" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% include "components/icon.html" with path="icons/ui/favorite.svg" %}</button>
               </form>
             {% else %}
-              <a class="btn icon-button" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" aria-label="В избранное">{% include "components/icon.html" with path="figma/62d165f326c2726b.svg" %}</a>
+              <a class="btn icon-button" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" aria-label="В избранное">{% include "components/icon.html" with path="icons/ui/favorite.svg" %}</a>
             {% endif %}
-            <a class="btn icon-button" href="{% url 'collections:add' anime.slug %}" aria-label="В коллекцию">{% include "components/icon.html" with path="figma/63c00f6def3ac7b1.svg" %}</a>
+            <a class="btn icon-button" href="{% url 'collections:add' anime.slug %}" aria-label="В коллекцию">{% include "components/icon.html" with path="icons/ui/add-to-list.svg" %}</a>
           </div>
           <div class="watch-synopsis">
             <h2>Синопсис серии</h2>
@@ -54,37 +53,38 @@
             <div><dt>Режиссёр эпизода</dt><dd>{{ episode.director|default:anime.director|default:"—" }}</dd></div>
             <div><dt>Студия</dt><dd>{{ anime.studio|default:"—" }}</dd></div>
             <div><dt>Дата премьеры</dt><dd>{{ episode.released_on|date:"d.m.Y"|default:"—" }}</dd></div>
-            <div><dt>Рейтинг эпизода</dt><dd>{{ episode.rating|default:anime.rating|floatformat:"-2u" }} / 10</dd></div>
+            <div><dt>Рейтинг эпизода</dt><dd>{{ episode.rating|default:anime.rating|floatformat:"1u" }} / 10</dd></div>
           </dl>
         </section>
       </div>
       <aside class="surface watch-playlist">
-        <div class="row spread"><h2>Список серий</h2><span class="muted small">{{ episodes|length }} эпизодов</span></div>
-        <select aria-label="Выбрать сезон" data-go-on-change>
-          {% for season in seasons %}
-            {% with opening=season.episodes.all.0 %}
-              {% if opening %}<option value="{{ opening.get_absolute_url }}{{ suffix }}"{% if episode.season_id == season.id %} selected{% endif %}>Сезон {{ season.number }} ({{ season.episodes.all|length }} серий)</option>{% endif %}
-            {% endwith %}
-          {% endfor %}
-        </select>
-        {% if variant_options %}
-          <nav class="playlist-variants" aria-label="Звуковые дорожки">
-            {% for value, label in variant_options %}<a class="badge{% if variant == value %} selected{% endif %}" href="?variant={{ value }}{% if quality != 'auto' %}&amp;quality={{ quality }}{% endif %}" data-playback-option{% if variant == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
-          </nav>
-        {% endif %}
-        {% if quality_options|length > 1 %}
-          <form method="get" data-quality-form>
-            <input type="hidden" name="variant" value="{{ variant }}">
-            <label class="field">Качество видео
-              <select name="quality">
-                <option value="auto">Авто</option>
-                {% for value, label in quality_options %}<option value="{{ value }}"{% if quality == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
-              </select>
-            </label>
-            <noscript><button type="submit" class="btn secondary compact">Применить</button></noscript>
-          </form>
-        {% endif %}
-        {% if playback_demo %}<p class="muted small">Во всех вариантах используется одно тестовое видео.</p>{% endif %}
+        <div class="playlist-header">
+          <div class="row spread"><h2>Список серий</h2><span class="muted small">{{ episodes|length }} {{ episodes|length|counted:"эпизод,эпизода,эпизодов" }}</span></div>
+          <select aria-label="Выбрать сезон" data-go-on-change>
+            {% for season in seasons %}
+              {% with opening=season.episodes.all.0 %}
+                {% if opening %}<option value="{{ opening.get_absolute_url }}{{ suffix }}"{% if episode.season_id == season.id %} selected{% endif %}>Сезон {{ season.number }} ({{ season.episodes.all|length }} {{ season.episodes.all|length|counted:"серия,серии,серий" }})</option>{% endif %}
+              {% endwith %}
+            {% endfor %}
+          </select>
+          {% if variant_options %}
+            <nav class="playlist-variants" aria-label="Звуковые дорожки">
+              {% for value, label in variant_options %}<a class="badge{% if variant == value %} selected{% endif %}" href="?variant={{ value }}{% if quality != 'auto' %}&amp;quality={{ quality }}{% endif %}" data-playback-option{% if variant == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+            </nav>
+          {% endif %}
+          {% if quality_options|length > 1 %}
+            <form method="get" data-quality-form>
+              <input type="hidden" name="variant" value="{{ variant }}">
+              <label class="field">Качество видео
+                <select name="quality">
+                  <option value="auto">Авто</option>
+                  {% for value, label in quality_options %}<option value="{{ value }}"{% if quality == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+              <noscript><button type="submit" class="btn secondary compact">Применить</button></noscript>
+            </form>
+          {% endif %}
+        </div>
         <ol class="playlist-episodes">
           {% for item in episodes %}
             {% include "components/episode_card.html" with item=item current_episode=episode %}

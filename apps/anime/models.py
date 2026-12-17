@@ -13,6 +13,11 @@ def media_or_static(upload, asset):
 
 class Genre(models.Model):
     title = models.CharField("Название", max_length=60, unique=True)
+    english_title = models.CharField("Название на английском", max_length=60, blank=True)
+    directory_order = models.PositiveSmallIntegerField(
+        "Порядок в каталоге жанров", default=100, null=True, blank=True,
+        help_text="Оставьте пустым для тегов, которые видны только у аниме и в поиске.",
+    )
     slug = models.SlugField(unique=True)
     description = models.TextField("Описание", blank=True)
     cover_asset = models.CharField(max_length=255, blank=True)
@@ -84,6 +89,10 @@ class Anime(models.Model):
     license_name = models.CharField(max_length=150, blank=True)
     studio = models.ForeignKey(Studio, on_delete=models.PROTECT, related_name="anime", null=True, blank=True)
     genres = models.ManyToManyField(Genre, related_name="anime", blank=True)
+    genre_order = models.CharField(
+        "Порядок жанров на карточке", max_length=255, blank=True,
+        help_text="Коды жанров через запятую. Остальные жанры идут по алфавиту.",
+    )
     poster = models.ImageField(upload_to="posters/", blank=True)
     backdrop = models.ImageField(upload_to="backdrops/", blank=True)
     poster_asset = models.CharField(max_length=255, blank=True)
@@ -127,12 +136,43 @@ class Anime(models.Model):
         return self.short_title or self.title
 
     @property
+    def ordered_genres(self):
+        priority = {slug.strip(): index for index, slug in enumerate(self.genre_order.split(","))}
+        return sorted(self.genres.all(), key=lambda genre: priority.get(genre.slug, len(priority)))
+
+    @property
+    def format_label(self):
+        if self.kind == self.Kind.TV:
+            return f"ТВ ({self.episodes_count} эп.)"
+        if self.kind == self.Kind.MOVIE and self.episode_runtime:
+            return f"Фильм ({self.episode_runtime} мин.)"
+        return self.get_kind_display()
+
+    @property
     def poster_url(self):
         return media_or_static(self.poster, self.poster_asset)
 
     @property
     def backdrop_url(self):
         return media_or_static(self.backdrop, self.backdrop_asset) or self.poster_url
+
+
+class AnimeRecommendation(models.Model):
+    anime = models.ForeignKey(Anime, on_delete=models.CASCADE, related_name="recommendations")
+    target = models.ForeignKey(Anime, verbose_name="Аниме", on_delete=models.CASCADE, related_name="recommended_for")
+    position = models.PositiveSmallIntegerField("Порядок", default=1)
+
+    class Meta:
+        verbose_name = "похожее аниме"
+        verbose_name_plural = "Похожие аниме"
+        ordering = ("position", "pk")
+        constraints = [
+            models.UniqueConstraint(fields=("anime", "target"), name="unique_anime_recommendation"),
+            models.CheckConstraint(condition=~models.Q(anime=models.F("target")), name="exclude_self_recommendation"),
+        ]
+
+    def __str__(self):
+        return self.target.title
 
 
 class Character(models.Model):

@@ -6,20 +6,26 @@
   <div class="search-result-copy">
     <div class="row spread">
       <h2><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h2>
-      <span class="badge search-rating">{% include "components/icon.html" with path="figma/52cbd331befa98ba.svg" %} {{ item.rating|floatformat:"-2u" }}</span>
+      <span class="badge search-rating">{% include "components/icon.html" with path="icons/ui/card-star.svg" %} {{ item.rating|floatformat:"1u" }}</span>
     </div>
-    <div>
-      <p class="small">{{ item.year }} · {{ item.get_kind_display }} ({{ item.episodes_count }} эп.){% if item.translation_label %} · {{ item.translation_label }}{% endif %}</p>
+    <div class="search-result-meta">
+      <div class="row wrap small">
+        <span>{{ item.year }}</span><span>{{ item.format_label }}</span>
+        <div>
+          {% if item.translation != "dub" %}<span class="badge">SUB</span>{% endif %}
+          {% if item.translation != "sub" %}<span class="badge">DUB</span>{% endif %}
+        </div>
+      </div>
       <div class="row wrap">
-        {% for genre in item.genres.all|slice:":4" %}<a href="{% url 'anime:catalog' %}?genre={{ genre.slug }}" class="badge">{{ genre.title }}</a>{% endfor %}
+        {% for genre in item.ordered_genres|slice:":4" %}<a href="{% url 'anime:catalog' %}?genre={{ genre.slug }}" class="badge">{{ genre.title }}</a>{% endfor %}
       </div>
     </div>
-    <p>{{ item.teaser|default:item.description }}</p>
+    <p>{{ item.description }}</p>
     <div class="row spread search-result-bottom">
-      <p class="small">{{ item.get_status_display }}</p>
+      <p class="small">{{ item.get_status_display }}{% if item.status == "finished" and item.episodes_count and item.kind == "tv" %} / <span>{{ item.episodes_count }} из {{ item.episodes_count }}</span>{% elif item.kind == "movie" %} / <span>Фильм</span>{% endif %}</p>
       <div class="row">
-        <a class="btn secondary icon-button" href="{% url 'collections:add' item.slug %}" aria-label="В коллекцию">{% include "components/icon.html" with path="figma/63c00f6def3ac7b1.svg" %}</a>
-        <a class="btn primary" href="{{ item.get_absolute_url }}">{% include "components/icon.html" with path="figma/9e0859a7a198206e.svg" %} Подробнее</a>
+        <a class="btn secondary icon-button" href="{% url 'collections:add' item.slug %}" aria-label="В закладки">{% include "components/icon.html" with path="icons/ui/bookmark.svg" %}</a>
+        <a class="btn primary" href="{{ item.get_absolute_url }}">{% include "components/icon.html" with path="icons/ui/details.svg" %} Подробнее</a>
       </div>
     </div>
   </div>

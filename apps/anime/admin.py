@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import Anime, Character, Episode, EpisodeSource, Favorite, Genre, Season, Studio
+from .models import Anime, AnimeRecommendation, Character, Episode, EpisodeSource, Favorite, Genre, Season, Studio
+
+
+class RecommendationInline(admin.TabularInline):
+    model = AnimeRecommendation
+    fk_name = "anime"
+    autocomplete_fields = ("target",)
+    extra = 0
+    max_num = 5
 
 
 @admin.register(Anime)
@@ -11,6 +19,7 @@ class AnimeAdmin(admin.ModelAdmin):
     search_fields = ("title", "original_title", "slug")
     prepopulated_fields = {"slug": ("title",)}
     filter_horizontal = ("genres",)
+    inlines = (RecommendationInline,)
 
 
 class EpisodeInline(admin.TabularInline):

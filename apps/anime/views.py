@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Case, Count, F, Prefetch, Q, When
+from django.db.models import Case, Count, F, Q, When
 from django.db.models.functions import Collate, Upper
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -8,13 +8,14 @@ from django.views.decorators.http import require_POST
 from apps.accounts.services import safe_next
 from apps.core.query import contains_text
 
-from .models import Anime, Episode, Favorite, Genre, Season
+from .models import Anime, Episode, Favorite, Genre
 
 ORDERINGS = {
     "rating": ("-rating", "title", "pk"),
     "popular": (F("popularity_rank").asc(nulls_last=True), "-rating_count", "-rating", "pk"),
     "new": ("-year", "-created_at", "-pk"),
     "newest": ("-year", "-created_at", "-pk"),
+    "oldest": ("year", "-rating", "pk"),
     "title": ("title", "pk"),
 }
 EPISODE_RANGES = {
@@ -24,13 +25,14 @@ EPISODE_RANGES = {
     "49+": (49, 32767),
 }
 YEAR_RANGES = {
+    "2020-2026": (2020, 2026),
     "2020-2024": (2020, 2024),
     "2015-2019": (2015, 2019),
     "2010-2014": (2010, 2014),
     "before-2010": (1900, 2009),
 }
 CATALOG_YEARS = [
-    ("2024", "2024"), ("2023", "2023"), ("2020-2022", "2020–2022"), ("before-2020", "До 2020"),
+    ("", "Все годы"), ("2024-2026", "2024–2026"), ("2020-2023", "2020–2023"), ("before-2020", "До 2020"),
 ]
 CATALOG_GENRES = ("action", "adventure", "romance", "comedy", "drama", "fantasy")
 
@@ -56,6 +58,8 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
     )}
     filters["genres"] = [value[:60] for value in request.GET.getlist("genre")[:30]]
     filters["kinds"] = [value for value in request.GET.getlist("kind") if value in Anime.Kind.values]
+    if filters["kind"] == "extra":
+        filters["kinds"] = [Anime.Kind.OVA, Anime.Kind.ONA, Anime.Kind.SPECIAL]
     filters["periods"] = [value for value in request.GET.getlist("period") if value in YEAR_RANGES]
     filters["translations"] = [value for value in request.GET.getlist("translation") if value in {"dub", "sub"}]
     anime = anime_queryset()
@@ -69,13 +73,16 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
         anime = anime.filter(genres__slug__in=filters["genres"]).distinct()
     if filters["year"] in {str(year) for year in range(1900, 2101)}:
         anime = anime.filter(year=int(filters["year"]))
-    elif filters["year"] == "2020-2022":
-        anime = anime.filter(year__range=(2020, 2022))
+    elif filters["year"] in {"2020-2022", "2020-2023", "2024-2026"}:
+        anime = anime.filter(year__range=filters["year"].split("-"))
     elif filters["year"] == "before-2020":
         anime = anime.filter(year__lt=2020)
     if filters["status"] in Anime.Status.values:
         anime = anime.filter(status=filters["status"])
     format_counts = dict(anime.order_by().values_list("kind").annotate(total=Count("pk", distinct=True)))
+    format_counts["extra"] = sum(format_counts.get(kind, 0) for kind in (
+        Anime.Kind.OVA, Anime.Kind.ONA, Anime.Kind.SPECIAL,
+    ))
     if filters["kinds"]:
         anime = anime.filter(kind__in=filters["kinds"])
     if filters["periods"]:
@@ -115,51 +122,70 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
 
 
 def catalog(request):
+    context = catalog_context(request)
     genres = list(Genre.objects.all())
-    main = [genre for genre in genres if genre.slug in CATALOG_GENRES]
-    main.sort(key=lambda genre: CATALOG_GENRES.index(genre.slug))
-    extra = [genre for genre in genres if genre.slug not in CATALOG_GENRES]
+    selected = [genre for genre in genres if genre.slug in context["filters"]["genres"]]
+    priority = {slug: rank for rank, slug in enumerate(CATALOG_GENRES)}
+    main = sorted(genres, key=lambda genre: priority.get(genre.slug, len(priority)))
+    visible = list(dict.fromkeys([*selected, *main]))[:max(len(CATALOG_GENRES), len(selected))]
     return render(request, "pages/catalog.html", {
-        **catalog_context(request),
-        "catalog_genres": main or genres,
-        "extra_catalog_genres": extra if main else [],
+        **context,
+        "current_genre": selected[0] if len(selected) == 1 else None,
+        "catalog_genres": visible,
+        "extra_catalog_genres": [genre for genre in main if genre not in visible],
         "year_groups": CATALOG_YEARS,
-        "statuses": Anime.Status.choices,
-        "kinds": Anime.Kind.choices,
+        "statuses": [(key, label) for key, label in Anime.Status.choices
+                     if key != Anime.Status.ANNOUNCED or key == context["filters"]["status"]],
+        "kinds": [(key, label) for key, label in Anime.Kind.choices
+                  if key != Anime.Kind.SPECIAL or key in context["filters"]["kinds"]],
     })
 
 
 def genres(request):
     query = request.GET.get("q", "").strip()[:100]
+    directory = Genre.objects.filter(directory_order__isnull=False)
     result = Genre.objects.annotate(anime_count=Count("anime"))
     if query:
-        result = result.filter(contains_text(query, "title"))
+        result = result.filter(contains_text(query, "title", "english_title"))
+    else:
+        result = result.filter(directory_order__isnull=False)
     if request.GET.get("sort") == "popular":
         result = result.order_by("-anime_count", "title")
     elif request.GET.get("sort") != "alphabetical":
-        result = result.order_by("pk")
+        result = result.order_by("directory_order", "pk")
     return render(request, "pages/genres.html", {
         "genres": result,
-        "total_genres": Genre.objects.count(),
+        "total_genres": directory.count(),
         "anime_count": Anime.objects.count(),
     })
+
+
+def recommendations(anime):
+    chosen = list(anime_queryset().filter(recommended_for__anime=anime).order_by(
+        "recommended_for__position", "recommended_for__pk",
+    )[:5])
+    if len(chosen) < 5:
+        other = anime_queryset().exclude(pk__in=[anime.pk, *(item.pk for item in chosen)])
+        similar = other.filter(genres__in=anime.genres.all()).annotate(
+            matches=Count("genres"),
+        ).order_by("-matches", "-rating", "pk")
+        chosen.extend(similar[:5 - len(chosen)])
+    return chosen
 
 
 def detail(request, slug):
     from apps.reviews.models import Review
 
-    seasons = Season.objects.prefetch_related(Prefetch(
-        "episodes", queryset=Episode.objects.select_related("season__anime"),
-    ))
-    anime = get_object_or_404(anime_queryset().prefetch_related(
-        Prefetch("seasons", queryset=seasons), "characters",
-    ), slug=slug)
-    first_episode = next(
-        (episode for season in anime.seasons.all() for episode in season.episodes.all()), None,
-    )
-    related = anime_queryset().exclude(pk=anime.pk).filter(
-        genres__in=anime.genres.all(),
-    ).distinct()[:5]
+    anime = get_object_or_404(anime_queryset().prefetch_related("characters"), slug=slug)
+    first_episode = Episode.objects.filter(season__anime=anime).select_related("season__anime").order_by(
+        "season__number", "number",
+    ).first()
+    genres = anime.ordered_genres
+    audience = next((genre for genre in genres if genre.slug in {"shounen", "shoujo", "seinen", "josei"}), None)
+    main_genre = audience or (genres[0] if genres else None)
+    genre_rank = None
+    if main_genre and anime.rating_count:
+        genre_rank = 1 + main_genre.anime.filter(rating_count__gt=anime.rating_count).count()
     reviews = Review.objects.filter(anime=anime)
     ratings = dict(reviews.order_by().values_list("rating").annotate(count=Count("pk")))
     review_count = sum(ratings.values())
@@ -177,13 +203,17 @@ def detail(request, slug):
     if request.GET.get("spoiler") == "hide":
         reviews = reviews.filter(spoiler=False)
     is_favorite = False
+    my_review = None
     if request.user.is_authenticated:
+        my_review = Review.objects.filter(user=request.user, anime=anime).first()
         is_favorite = Favorite.objects.filter(user=request.user, anime=anime).exists()
     return render(request, "pages/anime_detail.html", {
         "anime": anime,
-        "seasons": anime.seasons.all(),
+        "main_genre": main_genre,
+        "genre_rank": genre_rank,
         "first_episode": first_episode,
-        "related": related,
+        "related": recommendations(anime),
+        "my_review": my_review,
         "reviews": reviews,
         "review_count": review_count,
         "review_average": total_score / review_count if review_count else None,

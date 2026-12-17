@@ -1,0 +1,76 @@
+{% load display %}
+<section class="surface detail-reviews" id="reviews">
+  <div class="section-heading">
+    <h2>Отзывы и пользовательский рейтинг</h2>
+    <details class="dropdown review-filter">
+      <summary class="badge" title="Фильтры отзывов">{{ review_count }} {{ review_count|counted:"рецензия,рецензии,рецензий" }}</summary>
+      <form method="get" action="#reviews" class="dropdown-menu stack">
+        <label class="field muted">Порядок отзывов
+          <select name="review_sort">
+            <option value="newest"{% if request.GET.review_sort == 'newest' %} selected{% endif %}>Сначала новые</option>
+            <option value="helpful"{% if request.GET.review_sort == 'helpful' %} selected{% endif %}>Сначала полезные</option>
+            <option value="rating"{% if request.GET.review_sort == 'rating' %} selected{% endif %}>По оценке</option>
+          </select>
+        </label>
+        <label class="check-field muted"><input type="checkbox" name="spoiler" value="hide"{% if request.GET.spoiler == 'hide' %} checked{% endif %}> Скрыть спойлеры</label>
+        <button class="btn primary" type="submit">Применить</button>
+      </form>
+    </details>
+
+  </div>
+  {% if review_count %}
+    <div class="detail-rating-graph">
+      <div class="detail-rating-score">
+        <strong>{{ review_average|floatformat:"1u" }}</strong>
+        <h3>из 10 баллов</h3>
+        <div class="review-stars" aria-hidden="true">★★★★★★★★★★</div>
+        <p>Всего проголосовало {{ review_count|grouped }} {{ review_count|counted:"человек,человека,человек" }}</p>
+      </div>
+      <div class="rating-bars">
+        {% for row in rating_distribution %}
+          <div>
+            <span>{{ row.label }} ★</span>
+            <meter value="{{ row.percentage }}" min="0" max="100" aria-label="{{ row.label }} звёзд"></meter>
+            <span>{{ row.percentage }}%</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+  <div class="stack">
+    {% for review in reviews %}
+      {% include "components/review_card.html" %}
+    {% empty %}
+      <p class="muted">{% if review_count %}Нет отзывов без спойлеров.{% else %}Отзывов пока нет.{% endif %}</p>
+    {% endfor %}
+  </div>
+  <div class="write-review" id="write-review">
+    {% if my_review %}
+      {% url 'reviews:edit' my_review.pk as review_url %}
+      <h3>Редактировать отзыв</h3>
+    {% else %}
+      {% url 'reviews:create' anime.slug as review_url %}
+      <h3>Оставить отзыв или рецензию</h3>
+    {% endif %}
+    <form method="post" action="{{ review_url }}" class="stack"{% if not request.user.is_authenticated %} data-guest-review="{{ login_url }}?next={{ request.path|urlencode }}%23write-review"{% endif %}>
+      {% csrf_token %}
+      <fieldset class="row wrap review-rating-options">
+        <legend>Ваша оценка (1–10):</legend>
+        {% for _ in "1234567890" %}
+          <label>
+            <input type="radio" name="rating" value="{{ forloop.counter }}"{% if my_review.rating == forloop.counter %} checked{% endif %} required>
+            <span>{{ forloop.counter }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <label class="field">
+        <textarea name="text" rows="3" maxlength="2000" aria-label="Отзыв" placeholder="Поделитесь впечатлениями о сюжете, рисовке и музыке..." data-review-text required>{{ my_review.text }}</textarea>
+        <span class="small review-counter"><output data-review-count>0</output> из 2 000</span>
+      </label>
+      <div class="row spread wrap">
+        <label class="check-field small"><input type="checkbox" name="spoiler"{% if my_review.spoiler %} checked{% endif %}> Содержит сюжетные спойлеры (скрыть под плашку)</label>
+        <button class="btn" type="submit"{% if not request.user.is_authenticated %} title="Войдите в аккаунт для публикации"{% endif %}>{% if my_review %}Сохранить изменения{% else %}Опубликовать отзыв{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</section>

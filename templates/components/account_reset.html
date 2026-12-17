@@ -1,0 +1,28 @@
+<section class="surface auth-panel">
+  <div class="row spread auth-top">
+    <a class="wordmark" href="{% url 'core:home' %}">T.Anime</a>
+    <a class="row auth-back" href="{{ login_url }}">{% include "components/icon.html" with path="icons/arrow-back.svg" %} Назад ко входу</a>
+  </div>
+  <span class="auth-icon">{% include "components/icon.html" with path="icons/refresh.svg" %}</span>
+  <div class="auth-heading">
+    <h1>{{ title }}</h1>
+    <p>{{ subtitle }}</p>
+  </div>
+  <form method="post" class="stack auth-form">
+    {% csrf_token %}
+    {% include "components/account_fields.html" %}
+    {% if mode == "reset" %}
+      <p class="row small auth-hint">{% include "components/icon.html" with path="icons/information-circle.svg" %} Пришлём на эту почту код из 6 цифр.</p>
+      <button class="btn" type="submit">{% include "components/icon.html" with path="icons/send.svg" %} Отправить код</button>
+    {% else %}
+      <button class="btn" type="submit">Сохранить новый пароль</button>
+    {% endif %}
+  </form>
+  <aside class="auth-safety small">
+    {% include "components/icon.html" with path="icons/shield.svg" %}
+    <div><h2>Правила безопасности T.Anime</h2>
+      <p>Никому не передавайте коды подтверждения. Сотрудники T.Anime никогда не запрашивают ваш пароль.</p>
+    </div>
+  </aside>
+  <p class="auth-center">Вспомнили пароль? <a href="{{ login_url }}">Войти</a></p>
+</section>

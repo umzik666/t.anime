@@ -1,13 +1,16 @@
 <article class="review-card" id="review-{{ review.pk }}">
   <div class="row spread">
     <div class="row">
-      <div class="review-avatar">{% include "components/icon.html" with path="figma/52d0631482bdce31.svg" %}</div>
+      <div class="review-avatar">
+        {% if review.user.profile.public and review.user.profile.avatar %}<img src="{{ review.user.profile.avatar.url }}" alt="">
+        {% else %}{% include "components/icon.html" with path="icons/ui/avatar.svg" %}{% endif %}
+      </div>
       <div>
-        <h3>{{ review.user.username }}</h3>
+        <h3>{% if review.user.profile.public %}<a href="{% url 'accounts:public_profile' review.user.username %}">{{ review.user.profile.name }}</a>{% else %}{{ review.user.username }}{% endif %}</h3>
         <p class="small muted">{{ review.created_at|date:"j E Y" }}</p>
       </div>
     </div>
-    <span class="badge review-rating">★ {{ review.rating }} / 10</span>
+    <span class="badge review-rating"><span>★</span> {{ review.rating }} / 10</span>
   </div>
   {% if review.spoiler %}
     <details class="review-spoiler"{% if request.user.preferences.show_spoilers %} open{% endif %}><summary>Показать спойлер</summary>{{ review.text|linebreaks }}</details>
@@ -18,8 +21,8 @@
     <span class="small muted">Полезный отзыв?</span>
     {% if request.user.is_authenticated %}
       <form method="post" action="{% url 'reviews:like' review.pk %}">{% csrf_token %}
-        <button class="btn text compact" type="submit" name="vote" value="like">Да ({{ review.num_likes|default:"0" }})</button>
-        <button class="btn text compact" type="submit" name="vote" value="dislike">Нет{% if review.num_dislikes %} ({{ review.num_dislikes }}){% endif %}</button>
+        <button class="btn text compact" type="submit" name="vote" value="like">Да ({{ review.num_likes|default:"0" }})</button> /
+        <button class="btn text compact" type="submit" name="vote" value="dislike">Нет ({{ review.num_dislikes }})</button>
       </form>
       {% if request.user.pk == review.user_id %}
         <a class="btn text compact" href="{% url 'reviews:edit' review.pk %}">Редактировать</a>
@@ -35,9 +38,11 @@
         </dialog>
       {% endif %}
     {% else %}
-      <span class="small muted">Да ({{ review.num_likes|default:"0" }})</span>
+      <a href="{{ login_url }}?next={{ request.path|urlencode }}%23review-{{ review.pk }}">Да ({{ review.num_likes }})</a> /
+      <a href="{{ login_url }}?next={{ request.path|urlencode }}%23review-{{ review.pk }}">Нет ({{ review.num_dislikes }})</a>
     {% endif %}
   </div>
+  {% if request.user.is_authenticated or review.comments.all %}
   <details class="review-comments">
     <summary>Комментарии</summary>
     <div class="stack">
@@ -52,4 +57,5 @@
       {% endif %}
     </div>
   </details>
+  {% endif %}
 </article>

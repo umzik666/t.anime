@@ -1,0 +1,57 @@
+<section class="surface auth-panel">
+  <div class="auth-heading">
+    <h1>{{ title }}</h1>
+    <p>{{ subtitle }}</p>
+  </div>
+  <form method="post" class="stack auth-form">
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    {{ form.non_field_errors }}
+    {% if mode == "login" %}
+      {% include "components/account_field.html" with field=form.identifier %}
+      {% include "components/account_field.html" with field=form.password %}
+      <div class="row spread wrap auth-options">
+        <label class="check-field">{{ form.remember }}Запомнить меня</label>
+        <a href="{% url 'accounts:password_reset' %}">Забыли пароль?</a>
+      </div>
+      <button class="btn" type="submit">Войти</button>
+    {% else %}
+      {% include "components/account_field.html" with field=form.username %}
+      {% include "components/account_field.html" with field=form.email %}
+      {% include "components/account_field.html" with field=form.password1 %}
+      {% include "components/account_field.html" with field=form.password2 %}
+      <div class="auth-terms">
+        <label class="check-field">
+          {{ form.terms }}
+          <span>Я согласен с Условиями обслуживания и<br><a href="{% url 'core:privacy' %}" target="_blank" rel="noopener">Политикой конфиденциальности</a></span>
+        </label>
+        {{ form.terms.errors }}
+      </div>
+      <button class="btn" type="submit">{% include "components/icon.html" with path="icons/arrow-forward.svg" %} Зарегистрироваться</button>
+    {% endif %}
+  </form>
+  <p class="auth-divider">Или</p>
+  <form method="post" action="{% url 'accounts:google_start' %}">
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    {% if mode == "register" %}<input type="hidden" name="signup" value="1">{% endif %}
+    <button class="btn secondary auth-google" {% if google_enabled %}type="submit"{% else %}type="button" aria-haspopup="dialog" data-open-dialog="google-unavailable"{% endif %}>
+      {% include "components/icon.html" with path="icons/google.svg" %}
+      {% if mode == "register" %}Регистрация через Google{% else %}Продолжить с Google{% endif %}
+    </button>
+  </form>
+  {% if not google_enabled %}
+    <dialog class="modal" id="google-unavailable" aria-labelledby="google-unavailable-title">
+      <button type="button" class="modal-close" data-close-dialog aria-label="Закрыть">×</button>
+      <h2 id="google-unavailable-title">Вход через Google недоступен</h2>
+      <p>Пока можно воспользоваться электронной почтой и паролем.</p>
+      <button type="button" class="btn" data-close-dialog>Продолжить с почтой</button>
+    </dialog>
+  {% endif %}
+  {% if mode == "login" %}
+    <p class="auth-center">Нет аккаунта? <a href="{% url 'accounts:register' %}">Зарегистрироваться</a></p>
+  {% else %}
+    <p class="auth-center">Уже есть аккаунт? <a href="{{ login_url }}">Войти</a></p>
+    {% if has_pending_registration %}<a class="auth-center" href="{% url 'accounts:verify_email' %}">Продолжить подтверждение почты</a>{% endif %}
+  {% endif %}
+</section>

@@ -52,8 +52,13 @@ def playback_source(request, episode, preferences):
     sources = list(episode.sources.all())
     demo = episode.video_asset == "media/demo.mp4" and not episode.video
     video_url = episode.player_url("player:media") if episode.video or episode.video_asset else ""
-    label = "Тестовое видео" if demo else episode.season.anime.translation_label
-    tracks, qualities = EpisodeSource.Track.choices if demo else (), ()
+    label = "Заставка" if demo else episode.season.anime.translation_label
+    resolution = "1080p" if demo else ""
+    tracks, qualities = (), ()
+    if demo:
+        tracks = [(EpisodeSource.Track.ORIGINAL, "Оригинал · стерео"), (EpisodeSource.Track.SUB, "Субтитры · русский")]
+        if track != EpisodeSource.Track.SUB:
+            track = EpisodeSource.Track.ORIGINAL
     if sources:
         available_tracks = {source.track for source in sources}
         tracks = [(value, name) for value, name in EpisodeSource.Track.choices if value in available_tracks]
@@ -63,7 +68,8 @@ def playback_source(request, episode, preferences):
         requested = int(quality) if quality != "auto" else choices[-1].quality
         selected = next((source for source in reversed(choices) if source.quality <= requested), choices[0])
         video_url = selected.video_url_for(episode)
-        label = f"{selected.get_track_display()} · {selected.get_quality_display()}"
+        label = selected.get_track_display()
+        resolution = selected.get_quality_display()
         qualities = [(str(source.quality), source.get_quality_display()) for source in choices]
         demo = False
 
@@ -78,6 +84,7 @@ def playback_source(request, episode, preferences):
         "playback_suffix": "?" + urlencode(query),
         "playback_video_url": video_url,
         "playback_label": label,
+        "resolution": resolution,
         "playback_demo": demo,
     }
 
@@ -104,6 +111,7 @@ def watch(request, slug, season, episode):
     return render(request, "pages/player.html", {
         "anime": anime,
         "episode": current,
+        "episode_minutes": current.duration // 60,
         "seasons": anime.seasons.prefetch_related(Prefetch(
             "episodes", queryset=Episode.objects.select_related("season__anime"),
         )),

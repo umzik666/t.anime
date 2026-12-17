@@ -1,10 +1,16 @@
-from django.db.models import Count
+from difflib import get_close_matches
+
+from django.core.paginator import Paginator
+from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import render
+from django.utils import timezone
 
 from apps.anime.models import Anime, Character, Episode, Genre
 from apps.anime.views import anime_queryset, catalog_context
 
 from .query import contains_text
+
+HOME_GENRES = ("action", "adventure", "romance", "comedy", "fantasy", "drama", "horror", "sci-fi")
 
 
 def home(request):
@@ -17,53 +23,84 @@ def home(request):
     featured_genres = list(hero.genres.all()) if hero else []
     priorities = {"shounen": 0, "action": 1, "fantasy": 2}
     featured_genres.sort(key=lambda genre: priorities.get(genre.slug, 3))
-    picks = []
-    if request.user.is_authenticated:
-        preferences = getattr(request.user, "preferences", None)
-        profile = getattr(request.user, "profile", None)
-        formats = list(preferences.preferred_formats) if preferences else []
-        preferred_genres = list(profile.favorite_genres.values_list("pk", flat=True)) if profile else []
-        if preferred_genres or formats:
-            recommendations = anime.exclude(pk=hero.pk) if hero else anime
-            if preferred_genres:
-                recommendations = recommendations.filter(genres__in=preferred_genres).distinct()
-            if formats:
-                if "extra" in formats:
-                    formats.extend([Anime.Kind.OVA, Anime.Kind.ONA, Anime.Kind.SPECIAL])
-                recommendations = recommendations.filter(kind__in=formats)
-            picks = list(recommendations.order_by("-rating_count", "-rating", "pk")[:5])
-    if len(picks) < 5:
-        picks.extend(popular.exclude(pk__in=[item.pk for item in picks])[:5 - len(picks)])
+    genre_order = {slug: rank for rank, slug in enumerate(HOME_GENRES)}
+    genres = sorted(
+        Genre.objects.filter(featured=True).annotate(anime_count=Count("anime")),
+        key=lambda genre: genre_order.get(genre.slug, len(genre_order)),
+    )
     return render(request, "pages/home.html", {
         "hero": hero,
+        "hero_heading": hero.title.replace(", ", ",\n", 1) if hero else "",
         "hero_episode": hero_episode,
         "hero_genres": featured_genres[:3],
-        "popular": picks,
+        "popular": popular[:5],
         "recent": anime.filter(home_recent__isnull=False).order_by("home_recent")[:5],
-        "top_rated": anime[:4],
-        "genres": Genre.objects.filter(featured=True).annotate(anime_count=Count("anime")).order_by("pk")[:8],
+        "top_rated": anime.filter(rating_count__gt=0)[:4],
+        "genres": genres[:8],
     })
+
+
+def suggest_title(query):
+    if len(query) < 3:
+        return ""
+    titles = Anime.objects.order_by("pk").values_list("title", flat=True)[:2000]
+    candidates = {}
+    for title in titles:
+        for value in (title, *title.replace(",", "").split()):
+            candidates[value.casefold()] = value
+    candidates.pop(query.casefold(), None)
+    match = get_close_matches(query.casefold(), candidates, n=1, cutoff=0.7)
+    return candidates[match[0]] if match else ""
 
 
 def search(request):
     from apps.accounts.models import Profile
+    from apps.subscriptions.models import Subscription
 
-    context = catalog_context(request, per_page=4, default_sort="relevance")
-    query = context["filters"]["q"]
+    context = catalog_context(request, per_page=4, default_sort="oldest")
+    filters = context["filters"]
+    query = filters["q"]
     characters = Character.objects.none()
     users = Profile.objects.none()
     if query:
         characters = Character.objects.select_related("anime").filter(contains_text(query, "name"))
+        now = timezone.now()
+        active_subscription = Subscription.objects.filter(
+            user_id=OuterRef("user_id"), starts_at__lte=now, ends_at__gt=now,
+        )
+        user_order = {
+            "name": ("user__username",), "newest": ("-user__date_joined", "pk"),
+        }.get(filters["sort"], ("display_name", "user__username"))
         users = Profile.objects.select_related("user").filter(
             contains_text(query, "display_name", "user__username"), public=True, user__is_active=True,
-        )
+        ).annotate(has_plus=Exists(active_subscription)).order_by(*user_order)
     category_counts = {
         "anime": context["page_obj"].paginator.count,
         "characters": characters.count(),
         "users": users.count(),
     }
     category_counts["all"] = sum(category_counts.values())
-    context.update(characters=characters[:24], users=users[:24], category_counts=category_counts)
+    category = filters["category"]
+    if category not in {"anime", "users", "characters", "all"}:
+        category = "anime" if category_counts["anime"] or not category_counts["all"] else "all"
+    filters["category"] = category
+    if category == "users":
+        filters["sort"] = filters["sort"] if filters["sort"] in {"name", "newest"} else "relevance"
+        context["page_obj"] = Paginator(users, 8).get_page(request.GET.get("page"))
+    elif category == "characters":
+        context["page_obj"] = Paginator(characters, 12).get_page(request.GET.get("page"))
+    if category == "all":
+        context.update(characters=characters[:4], users=users[:2])
+    if not category_counts[category]:
+        context["suggestion"] = suggest_title(query)
+    context.update(
+        category_counts=category_counts,
+        result_count=category_counts[category],
+        periods=[
+            ("2020-2026", "2020–2026"), ("2015-2019", "2015–2019"),
+            ("2010-2014", "2010–2014"), ("before-2010", "До 2010"),
+        ],
+    )
     return render(request, "pages/search.html", context)
 
 

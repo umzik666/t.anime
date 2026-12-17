@@ -43,7 +43,7 @@
   --danger-hover: #b91c1c;
   --danger-ink: #fecaca;
   --font-heading: "Geologica", sans-serif;
-  --font-body: "Google Sans Flex", sans-serif;
+  --font-body: "Google Sans Flex", "Noto Sans", sans-serif;
   --font-logo: "Comic Relief", sans-serif;
   --radius: 12px;
   --container-width: 1280px;
@@ -52,7 +52,7 @@
   --footer-gap: 64px;
   --line-height: 1.4;
   --display-size: 48px;
-  --hero-title-size: 30px;
+  --hero-title-size: 36px;
   --h1-size: 24px;
   --h2-size: 18px;
   --h3-size: 16px;
