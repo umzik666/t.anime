@@ -16,7 +16,7 @@
       </div>
       <button class="btn" type="submit">Войти</button>
     {% else %}
-      {% include "components/account_field.html" with field=form.username %}
+      {% include "components/account_field.html" with field=form.username prefix="@" %}
       {% include "components/account_field.html" with field=form.email %}
       {% include "components/account_field.html" with field=form.password1 %}
       {% include "components/account_field.html" with field=form.password2 %}
