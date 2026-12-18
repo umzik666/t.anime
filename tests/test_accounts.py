@@ -49,6 +49,19 @@ class AccountFlowTests(TestCase):
             **fields,
         })
 
+    def test_header_shows_login_buttons_after_logout_on_every_page(self):
+        pages = [reverse("core:home"), reverse("anime:catalog"), reverse("anime:genres"), reverse("minigames:index")]
+        self.client.force_login(self.user)
+        for url in pages:
+            response = self.client.get(url)
+            self.assertNotContains(response, "header-register", msg_prefix=url)
+            self.assertContains(response, reverse("accounts:dashboard"), msg_prefix=url)
+        self.client.post(reverse("accounts:logout"))
+        for url in pages:
+            response = self.client.get(url)
+            self.assertContains(response, "header-login", msg_prefix=url)
+            self.assertContains(response, "header-register", msg_prefix=url)
+
     def test_registration_activates_only_after_mailbox_verification(self):
         recipient = "new-reader@example.invalid"
         registration = self.client.post(reverse("accounts:register"), {

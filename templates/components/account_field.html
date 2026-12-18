@@ -10,6 +10,8 @@
     {{ field.label_tag }}
     {% if field.field.widget.input_type == 'password' %}
       <div class="account-password">{{ field }}<button type="button" class="account-password-toggle" aria-label="Показать пароль" aria-pressed="false">{% include "components/icon.html" with path="icons/eye.svg" %}</button></div>
+    {% elif prefix %}
+      <div class="account-prefix"><span aria-hidden="true">{{ prefix }}</span>{{ field }}</div>
     {% else %}{{ field }}{% endif %}
     {{ field.errors }}
   </div>

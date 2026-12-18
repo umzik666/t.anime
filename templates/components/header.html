@@ -4,7 +4,7 @@
 {% url 'anime:genres' as genres_url %}
 {% url 'minigames:index' as game_url %}
 {% url 'accounts:login' as login_url %}
-<header class="site-header{% if guest or not request.user.is_authenticated and not compact %} site-header-guest{% endif %}">
+<header class="site-header{% if not request.user.is_authenticated %} site-header-guest{% endif %}">
   <div class="container header-inner">
     <a class="wordmark" href="{{ home_url }}">T.Anime</a>
     <nav class="header-nav" aria-label="Основная навигация">
@@ -18,7 +18,7 @@
       <input type="search" name="q" aria-label="Поиск аниме" placeholder="Поиск аниме" maxlength="100" value="{% if request.resolver_match.view_name == 'core:search' %}{{ filters.q }}{% endif %}">
     </form>
     <div class="header-account">
-      {% if request.user.is_authenticated and not guest or compact %}
+      {% if request.user.is_authenticated %}
         <a class="header-person" href="{% url 'accounts:dashboard' %}" aria-label="Личный кабинет">{% include "components/icon.html" with path="icons/ui/account.svg" %}</a>
       {% else %}
         <a class="btn secondary header-login" href="{{ login_url }}">Войти</a>
