@@ -48,18 +48,36 @@ class Payment(models.Model):
 
 class DemoPaymentMethod(models.Model):
     class Brand(models.TextChoices):
-        VISA = "visa", "Visa •••• 4821"
-        MASTERCARD = "mastercard", "Mastercard •••• 9012"
+        VISA = "visa", "Visa"
+        MASTERCARD = "mastercard", "Mastercard"
+        ELCART = "elcart", "Элкарт"
         WALLET = "wallet", "Тестовый электронный кошелёк"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="demo_payment_methods")
     brand = models.CharField(max_length=16, choices=Brand)
+    last4 = models.CharField("последние 4 цифры", max_length=4, blank=True)
+    holder = models.CharField("держатель", max_length=26, blank=True)
+    exp_month = models.PositiveSmallIntegerField(null=True, blank=True)
+    exp_year = models.PositiveSmallIntegerField(null=True, blank=True)
     primary = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-primary", "created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["user", "brand"], name="subscriptions_method_user_brand"),
+            models.UniqueConstraint(fields=["user", "brand", "last4"], name="subscriptions_method_user_card"),
             models.UniqueConstraint(fields=["user"], condition=Q(primary=True), name="subscriptions_primary_method"),
         ]
+
+    def __str__(self):
+        return self.label
+
+    @property
+    def label(self):
+        if self.brand == self.Brand.WALLET or not self.last4:
+            return self.get_brand_display()
+        return f"{self.get_brand_display()} •••• {self.last4}"
+
+    @property
+    def expiry(self):
+        return f"{self.exp_month:02d}/{self.exp_year:02d}" if self.exp_month and self.exp_year is not None else ""

@@ -13,6 +13,6 @@
   <p class="account-nav-label muted">Премиум и платежи</p>
   {% include "components/account_nav_link.html" with nav="subscriptions" route="subscriptions:index" label="T+ Подписка" icon="icons/card.svg" %}
   <form class="account-nav-exit" method="post" action="{% url 'accounts:logout' %}">
-    {% csrf_token %}<button class="account-nav-link" type="submit">{% include "components/icon.html" with path="icons/log-out.svg" %}Выход из аккаунта</button>
+    {% csrf_token %}<button class="account-nav-link" type="submit">{% include "components/icon.html" with path="icons/log-out-error.svg" %}Выход из аккаунта</button>
   </form>
 </nav>

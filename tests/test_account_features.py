@@ -106,22 +106,42 @@ class AccountFeatureTests(TestCase):
         notice.refresh_from_db()
         self.assertIsNotNone(notice.read_at)
 
-    def test_demo_billing_records_only_preset_methods_and_is_idempotent(self):
+    def test_demo_billing_keeps_only_last_digits_and_is_idempotent(self):
         self.client.force_login(self.owner)
         plan = SubscriptionPlan.objects.create(slug="trial", name="T+ тест", price=Decimal("199.00"))
         add_method = reverse("subscriptions:add_method")
-        form = self.client.get(add_method).context["form"]
-        self.assertEqual(set(form.fields), {"brand"})
         subscription_url = reverse("subscriptions:index")
-        response = self.client.post(add_method, {"brand": "visa", "card_number": "4" * 16, "cvc": "8" * 3})
+        card = {"card_number": "4242 4242 4242 0468", "expiry": "09 / 49", "cvc": "873", "holder": "umar  n."}
+
+        bad = self.client.post(add_method, {"card_number": "7351", "expiry": "13/29", "cvc": "1", "holder": "Умар"})
+        self.assertEqual(set(bad.context["form"].errors), {"card_number", "expiry", "cvc", "holder"})
+        self.assertNotContains(bad, "7351")
+        self.assertContains(bad, "Исправить данные")
+        self.assertFalse(DemoPaymentMethod.objects.filter(user=self.owner).exists())
+
+        response = self.client.post(add_method, card)
         self.assertRedirects(response, subscription_url, fetch_redirect_response=False)
         method = DemoPaymentMethod.objects.get(user=self.owner)
-        self.assertEqual(method.brand, DemoPaymentMethod.Brand.VISA)
-        self.assertTrue(method.primary)
+        self.assertEqual((method.brand, method.last4, method.holder, method.expiry, method.primary),
+                         (DemoPaymentMethod.Brand.VISA, "0468", "UMAR N.", "09/49", True))
         self.assertEqual(
             {field.name for field in DemoPaymentMethod._meta.concrete_fields},
-            {"id", "user", "brand", "primary", "created_at"},
+            {"id", "user", "brand", "last4", "holder", "exp_month", "exp_year", "primary", "created_at"},
         )
+        stored = [str(getattr(method, field.attname)) for field in DemoPaymentMethod._meta.concrete_fields]
+        self.assertFalse(any("4242" in value or "873" in value for value in stored))
+        self.assertContains(self.client.get(subscription_url), "Карта Visa •••• 0468 добавлена и назначена основной.")
+
+        duplicate = self.client.post(add_method, card)
+        self.assertEqual(duplicate.context["form"].errors["card_number"], ["Эта карта уже добавлена"])
+        backup = dict(card, card_number="5555 5555 5555 9012")
+        self.client.post(add_method, backup)
+        self.assertTrue(DemoPaymentMethod.objects.get(user=self.owner, primary=True).last4 == "0468")
+        self.assertContains(self.client.get(subscription_url), "Оплата T+ по-прежнему с Visa •••• 0468.")
+        self.client.post(add_method, dict(card, card_number="9417 0000 0000 1111", renew="on"))
+        primary = DemoPaymentMethod.objects.get(user=self.owner, primary=True)
+        self.assertEqual((primary.brand, primary.last4), (DemoPaymentMethod.Brand.ELCART, "1111"))
+        self.assertEqual(DemoPaymentMethod.objects.filter(user=self.owner).count(), 3)
 
         activate = reverse("subscriptions:activate", args=[plan.slug])
         for _ in range(2):

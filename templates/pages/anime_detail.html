@@ -45,7 +45,7 @@
         {% if request.user.is_authenticated %}
           <form method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
             <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
-            <button class="btn secondary" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% include "components/icon.html" with path="icons/ui/heart.svg" %}{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</button>
+            <button class="btn secondary" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% if is_favorite %}{% include "components/icon.html" with path="icons/ui/heart-active.svg" %}{% else %}{% include "components/icon.html" with path="icons/ui/heart.svg" %}{% endif %}{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</button>
           </form>
         {% else %}
           <a class="btn secondary" href="{{ login_url }}?next={{ request.path|urlencode }}">{% include "components/icon.html" with path="icons/ui/heart.svg" %} В избранное</a>

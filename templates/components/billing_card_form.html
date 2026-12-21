@@ -1,0 +1,83 @@
+<section class="surface billing-card" aria-labelledby="card-form-title">
+  <h2 class="billing-card-title" id="card-form-title">Данные карты</h2>
+  <div class="billing-card-body">
+    <form method="post" class="billing-card-form" novalidate data-card-form>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<p class="billing-error">{{ form.non_field_errors.0 }}</p>{% endif %}
+
+      {% with field=form.card_number %}
+      <div class="billing-field{% if field.errors %} has-error{% endif %}">
+        <div class="billing-label-row">
+          <label for="{{ field.id_for_label }}">{{ field.label }} <span class="billing-required">*</span></label>
+          <span class="billing-brands" aria-hidden="true"><span>Visa</span><span>Mastercard</span><span>Элкарт</span></span>
+        </div>
+        {{ field }}
+        <small class="billing-hint" data-hint="16 цифр номера карты">{% if field.errors %}{{ field.errors.0 }}{% else %}16 цифр номера карты{% endif %}</small>
+      </div>
+      {% endwith %}
+
+      <div class="billing-pair">
+        {% with field=form.expiry %}
+        <div class="billing-field{% if field.errors %} has-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }} *</label>
+          {{ field }}
+          <small class="billing-hint" data-hint="Месяц и год">{% if field.errors %}{{ field.errors.0 }}{% else %}Месяц и год{% endif %}</small>
+        </div>
+        {% endwith %}
+        {% with field=form.cvc %}
+        <div class="billing-field{% if field.errors %} has-error{% endif %}">
+          <div class="billing-label-row is-start">
+            <label for="{{ field.id_for_label }}">{{ field.label }} *</label>
+            <small class="billing-hint" data-hint="3 цифры сзади">{% if field.errors %}{{ field.errors.0 }}{% else %}3 цифры сзади{% endif %}</small>
+          </div>
+          <div class="account-password">{{ field }}<button type="button" class="account-password-toggle" aria-label="Показать код" aria-pressed="false">{% include "components/icon.html" with path="icons/eye.svg" %}</button></div>
+        </div>
+        {% endwith %}
+      </div>
+
+      {% with field=form.holder %}
+      <div class="billing-field{% if field.errors %} has-error{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }} *</label>
+        {{ field }}
+        <small class="billing-hint" data-hint="Как на карте, латинскими буквами">{% if field.errors %}{{ field.errors.0 }}{% else %}Как на карте, латинскими буквами{% endif %}</small>
+      </div>
+      {% endwith %}
+
+      <div class="billing-renew">
+        {% if primary_method %}
+          <label class="check-field">{{ form.renew }}{{ form.renew.label }}</label>
+          <small class="billing-hint" data-renew-hint
+            data-off="Без этой опции основной останется {{ primary_method.label }}."
+            data-on="{% if active and subscription.renew %}{{ subscription.ends_at|date:'j E Y' }} года с этой карты спишется {{ subscription.plan.price|floatformat:'-2' }} сом.{% else %}Карта станет основной для продления T+.{% endif %}">
+            Без этой опции основной останется {{ primary_method.label }}.
+          </small>
+        {% else %}
+          <small class="billing-hint">Это ваша первая карта: она станет основной для продления T+.</small>
+        {% endif %}
+      </div>
+
+      <div class="billing-actions">
+        <button class="btn primary" type="submit" data-card-submit data-default="Привязать карту" data-primary="Сделать основной">{% if form.errors %}Исправить данные{% else %}Привязать карту{% endif %}</button>
+        <a class="btn secondary" href="{% url 'subscriptions:index' %}">Отмена</a>
+      </div>
+    </form>
+
+    <aside class="billing-preview" aria-label="Предпросмотр карты">
+      <div class="billing-mock">
+        <div class="billing-mock-top">
+          {% include "components/icon.html" with path="icons/card.svg" %}
+          <span class="billing-brands" data-card-brands><span class="is-active" data-brand="visa">Visa</span><span data-brand="mastercard">MC</span><span data-brand="elcart">Элкарт</span></span>
+        </div>
+        <div class="billing-mock-number">
+          <small>Номер карты</small>
+          <strong data-card-preview-number>•••• •••• •••• ••••</strong>
+        </div>
+        <div class="billing-mock-bottom">
+          <div><small>Владелец карты</small><span data-card-preview-holder>ИМЯ НА КАРТЕ</span></div>
+          <div><small>Срок действия</small><span data-card-preview-expiry>ММ / ГГ</span></div>
+        </div>
+      </div>
+      <p class="billing-disclaimer">Тестовый режим: деньги не списываются. Полный номер и CVC не сохраняются, только последние 4 цифры. Вводите тестовую карту, например 4242 4242 4242 4242.</p>
+    </aside>
+  </div>
+</section>

@@ -146,7 +146,8 @@ def public_profile(request, username):
         last_seen_at__gte=now - timedelta(minutes=5), session__expire_date__gt=now,
     ).exists()
     public_history = progress_query(owner)[:4] if preferences.show_watch_history else None
-    return account_page(request, "public", title=owner.profile.name, nav="profile", owner=owner, is_owner=is_owner,
+    return account_page(request, "public", title=owner.profile.name, nav="profile" if is_owner else "", hide_account_nav=not is_owner,
+                        owner=owner, is_owner=is_owner,
                         online=online, public_history=public_history, tab=tab,
                         counts=counts,
                         tabs=[{"key": key, "label": label, "count": counts[key]}
