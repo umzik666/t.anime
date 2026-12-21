@@ -41,6 +41,21 @@ document.querySelectorAll("[data-submit-on-change]").forEach((field) => {
   field.addEventListener("change", () => field.form?.requestSubmit());
 });
 
+const catalogFilters = document.querySelector("#catalog-filters");
+if (catalogFilters) {
+  const form = catalogFilters.querySelector("form");
+  const search = document.querySelector(".catalog-toolbar input[type=search]");
+  const more = form.querySelector(".more-genres");
+  catalogFilters.addEventListener("close", () => {
+    form.reset();
+    more?.setAttribute("aria-expanded", "false");
+  });
+  form.addEventListener("submit", () => { form.elements.q.value = search.value; });
+  more?.addEventListener("click", () => {
+    if (more.getAttribute("aria-expanded") === "false") catalogFilters.scrollTop = 0;
+  });
+}
+
 document.querySelectorAll("[data-clear-group]").forEach((all) => {
   const fields = [...all.form.elements].filter((field) => field.name === all.dataset.clearGroup);
   all.addEventListener("change", () => {

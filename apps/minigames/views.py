@@ -1,10 +1,6 @@
-import random
 import secrets
-from datetime import timedelta
 from math import ceil
-from unicodedata import normalize
 
-from django.contrib import messages
 from django.db import transaction
 from django.db.models import Max
 from django.http import JsonResponse
@@ -15,11 +11,13 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.services import request_ip, reserve_attempt
 
+from . import rooms
 from .duels import duel_status, enter_queue
-from .models import ANSWER_MAX_LENGTH, Difficulty, GameQuestion, GameRun, GameScore
-
-
-ROUND_LIMITS = {Difficulty.EASY: 30, Difficulty.STANDARD: 20, Difficulty.HARD: 12}
+from .gameplay import (
+    ANSWER_POINTS, ROUND_COUNT, ROUND_LIMITS, SPEED_POINTS, answer_round, finish_run, next_round,
+    pick_questions, remaining_seconds, replay, round_question, speed_bonus,
+)
+from .models import ANSWER_MAX_LENGTH, Difficulty, GameRoom, GameRun, GameScore
 
 
 def leaders(difficulty):
@@ -37,69 +35,111 @@ def owner_key(request):
 def current_run(request):
     if "quiz_run" not in request.session:
         return None
-    query = GameRun.objects.filter(pk=request.session["quiz_run"], owner_key=owner_key(request))
-    if request.user.is_authenticated:
-        query = query.filter(user=request.user)
-    else:
-        query = query.filter(user__isnull=True)
-    return query.select_related("duel").first()
+    return GameRun.objects.select_related("duel").filter(
+        pk=request.session["quiz_run"], owner_key=owner_key(request),
+        user=request.user if request.user.is_authenticated else None,
+    ).first()
+
+
+def result_summary(room, run):
+    players = room["players"]
+    score = run.score
+    if len(players) == 1:
+        return {"solo": True}
+    if score == players[0]["score"] == players[1]["score"]:
+        return {"draw": True}
+    if room["place"] == 1:
+        return {"win": True, "rival": players[1]["name"], "gap": score - players[1]["score"]}
+    rival = players[room["place"] - 2]
+    return {"rival": rival["name"], "gap": rival["score"] - score}
 
 
 @require_GET
+@never_cache
 def index(request):
     run = current_run(request)
+    room = None
+    if run and run.room_id:
+        run, room = rooms.snapshot(run)
     now = timezone.now()
     duel = duel_status(run, now) if run else None
-    question = None
-    remaining = 0
     difficulty = run.difficulty if run else Difficulty.STANDARD
-    can_play = run and not run.completed and not run.abandoned and (not duel or duel["phase"] == "playing")
-    if can_play:
-        question = round_question(run)
-        elapsed = (now - run.round_started_at).total_seconds()
-        remaining = max(0, ceil(ROUND_LIMITS[difficulty] - elapsed))
+    can_play = (run and not run.completed and not run.abandoned
+                and (not duel or duel["phase"] == "playing")
+                and (not room or room["phase"] in {"playing", "reveal"}))
+    question = round_question(run) if can_play else None
+    limit = ROUND_LIMITS[difficulty]
+    remaining = remaining_seconds(run, now) if can_play else limit
+    remaining_ms = max(0, ceil((limit - (now - run.round_started_at).total_seconds()) * 1000)) if can_play else 0
+    bonus = speed_bonus(run) if run else 0
+    dialog = ""
+    summary = None
+    if room:
+        if room["phase"] == "finished":
+            summary = result_summary(room, run)
+            dialog = "result"
+        elif room["phase"] in {"lobby", "countdown", "expired"}:
+            dialog = "lobby"
+    elif not run:
+        dialog = "modes" if "modes" in request.GET else "entry"
+    elif not can_play:
+        dialog = "classic"
     return render(request, "pages/accounts/quiz.html", {
-        "title": "Угадай аниме", "run": run, "duel": duel, "question": question, "remaining": remaining,
-        "missing_question": can_play and not question,
-        "leaders": leaders(difficulty), "difficulty": difficulty, "difficulties": Difficulty.choices,
-        "correct_answer": question.answer if question and run.answered else "",
-        "answer_max_length": ANSWER_MAX_LENGTH,
+        "title": "Угадай опенинг", "run": run, "duel": duel, "room": room,
+        "dialog": dialog, "summary": summary, "question": question, "missing_question": can_play and not question,
+        "remaining": remaining, "remaining_ms": remaining_ms, "limit": limit,
+        "round_count": len(run.question_ids) if run and run.question_ids else ROUND_COUNT,
+        "last_round": run and run.round_number + 1 == len(run.question_ids),
+        "bonus": bonus, "points": ANSWER_POINTS + bonus if run and run.answer_correct else 0,
+        "base_score": run.correct * ANSWER_POINTS if run else 0,
+        "speed_score": run.score + run.replay_cost - run.correct * ANSWER_POINTS if run else 0,
+        "bonus_seconds": bonus // SPEED_POINTS, "answer_max_length": ANSWER_MAX_LENGTH,
+        "leaders": leaders(difficulty) if run and not room else [],
+        "difficulty": difficulty, "difficulties": Difficulty.choices,
+        "room_code": request.session.pop("room_code", ""),
+        "quiz_error": request.session.pop("quiz_error", ""),
     })
 
 
 @require_POST
 def start(request):
-    difficulty = request.POST.get("difficulty", Difficulty.STANDARD)
-    if difficulty not in Difficulty.values:
-        difficulty = Difficulty.STANDARD
-    if not reserve_attempt("quiz-start", request.user.pk or request_ip(request), limit=25, minutes=10):
-        messages.error(request, "Слишком много запусков игры. Попробуйте чуть позже.")
-        return redirect("minigames:index")
-    ids = list(GameQuestion.objects.filter(active=True, difficulty=difficulty).values_list("pk", flat=True))
-    if not ids:
-        ids = list(GameQuestion.objects.filter(active=True).values_list("pk", flat=True))
-    if not ids:
-        messages.info(request, "Вопросы пока не добавлены.")
-        return redirect("minigames:index")
-
-    find_opponent = request.POST.get("mode") == "duel"
     current = current_run(request)
-    if current and not current.completed:
-        state = duel_status(current, timezone.now())
-        if find_opponent and current.difficulty == difficulty and state and state["phase"] == "waiting":
+    if current and current.room_id and not current.completed and not current.abandoned:
+        return redirect("minigames:index")
+    if not reserve_attempt("quiz-start", request.user.pk or request_ip(request), limit=25, minutes=10):
+        request.session["quiz_error"] = "Слишком много запусков игры. Попробуйте чуть позже."
+        return redirect("minigames:index")
+    mode = request.POST.get("mode")
+    user = request.user if request.user.is_authenticated else None
+    owner = owner_key(request)
+    if mode in {"join", "create"}:
+        code = "".join(request.POST.get("code", "").split())[:7] if mode == "join" else None
+        try:
+            if code is not None and (len(code) != 6 or not code.isascii() or not code.isdigit()):
+                raise rooms.RoomError("Введите 6 цифр кода комнаты.")
+            run = rooms.enter_room(code, owner, user)
+        except rooms.RoomError as error:
+            request.session["quiz_error"] = str(error)
+            request.session["room_code"] = code if code and code.isdigit() else ""
             return redirect("minigames:index")
-        GameRun.objects.filter(pk=current.pk, completed=False).update(abandoned=True)
-
-    run_data = {
-        "owner_key": owner_key(request),
-        "user": request.user if request.user.is_authenticated else None,
-        "difficulty": difficulty,
-        "question_ids": random.sample(ids, min(10, len(ids))),
-    }
-    if find_opponent:
-        run = enter_queue(**run_data)
     else:
-        run = GameRun.objects.create(**run_data, round_started_at=timezone.now())
+        difficulty = request.POST.get("difficulty", Difficulty.STANDARD)
+        if difficulty not in Difficulty.values:
+            difficulty = Difficulty.STANDARD
+        if current and mode == "duel" and current.difficulty == difficulty and current.duel_id:
+            if duel_status(current, timezone.now())["phase"] == "waiting":
+                return redirect("minigames:index")
+        ids = pick_questions(difficulty)
+        if not ids:
+            request.session["quiz_error"] = "Вопросы пока не добавлены."
+            return redirect("minigames:index")
+        data = {"owner_key": owner, "user": user, "difficulty": difficulty, "question_ids": ids}
+        if mode == "duel":
+            run = enter_queue(**data)
+        else:
+            run = GameRun.objects.create(**data, round_started_at=timezone.now())
+    if current and current != run and not current.completed:
+        GameRun.objects.filter(pk=current.pk, completed=False).update(abandoned=True)
     request.session["quiz_run"] = str(run.pk)
     return redirect("minigames:index")
 
@@ -108,6 +148,9 @@ def start(request):
 @never_cache
 def status(request):
     run = current_run(request)
+    if run and run.room_id:
+        _, state = rooms.snapshot(run)
+        return JsonResponse(state or {"phase": "idle"})
     return JsonResponse(duel_status(run, timezone.now()) if run and run.duel_id else {"phase": "idle"})
 
 
@@ -119,75 +162,89 @@ def cancel(request):
     return redirect("minigames:index")
 
 
-def round_question(run):
-    if run.round_number >= len(run.question_ids):
-        return None
-    return GameQuestion.objects.select_related("anime").exclude(answer="").filter(pk=run.question_ids[run.round_number]).first()
-
-
-def normalized_title(title):
-    normalized = normalize("NFKC", title).casefold().replace("ё", "е")
-    return "".join(character for character in normalized if character.isalnum())
-
-
-def accepted_answer(question, title):
-    candidates = [question.answer]
-    if question.anime:
-        anime = question.anime
-        candidates.extend([anime.title, anime.short_title, anime.original_title])
-        candidates.extend(anime.original_title.split(" / "))
-    guess = normalized_title(title)
-    return bool(guess) and any(guess == normalized_title(candidate) for candidate in candidates)
+@require_POST
+@transaction.atomic
+def leave(request):
+    run = current_run(request)
+    if run and request.POST.get("run") == str(run.pk):
+        if run.room_id:
+            GameRoom.objects.select_for_update().get(pk=run.room_id)
+        GameRun.objects.filter(pk=run.pk, completed=False).update(abandoned=True)
+        request.session.pop("quiz_run", None)
+    return redirect("minigames:index")
 
 
 @require_POST
-def play(request, action):
-    run = current_run(request)
-    if not run or request.POST.get("run", str(run.pk)) != str(run.pk):
+def room_action(request, action):
+    current = current_run(request)
+    if not current or not current.room_id or request.POST.get("run") != str(current.pk):
         return redirect("minigames:index")
-    with transaction.atomic():
-        run = GameRun.objects.select_for_update().filter(pk=run.pk).first()
-        if not run or run.completed or run.abandoned or request.POST.get("round") != str(run.round_number):
-            return redirect("minigames:index")
-        now = timezone.now()
-        state = duel_status(run, now)
-        if state and state["phase"] != "playing":
-            return redirect("minigames:index")
-        if action == "repeat" and not run.answered:
-            run.score = max(0, run.score - 2)
-            if not run.duel_id:
-                run.round_started_at = now
-        elif action == "answer" and not run.answered:
-            question = round_question(run)
-            if not question:
+    try:
+        with transaction.atomic():
+            room = GameRoom.objects.select_for_update().get(pk=current.room_id)
+            players = rooms.members(room)
+            if current not in players:
                 return redirect("minigames:index")
-            limit = ROUND_LIMITS[run.difficulty]
-            elapsed = now - run.round_started_at
-            skipped = request.POST.get("skip") == "1"
-            title = request.POST.get("manual_answer", "").strip()
-            if not skipped and not 0 < len(title) <= ANSWER_MAX_LENGTH:
-                messages.error(request, f"Введите название аниме длиной до {ANSWER_MAX_LENGTH} символов.")
-                return redirect("minigames:index")
-            run.answered = True
-            run.answer_correct = not skipped and elapsed <= timedelta(seconds=limit) and accepted_answer(question, title)
-            if run.answer_correct:
-                run.correct += 1
-                run.combo += 1
-                run.score += 50 + max(0, limit - int(elapsed.total_seconds())) + (run.combo - 1) * 10
-            else:
-                run.combo = 0
-        elif action == "next" and run.answered:
-            if run.round_number + 1 >= len(run.question_ids):
-                run.completed = True
-                if run.user_id:
-                    GameScore.objects.get_or_create(run=run, defaults={
-                        "user_id": run.user_id, "score": run.score, "correct": run.correct,
-                        "rounds": len(run.question_ids), "difficulty": run.difficulty,
-                    })
-            else:
-                run.round_number += 1
-                run.answered = False
-                run.answer_correct = None
-                run.round_started_at = now
-        run.save()
+            run = players[players.index(current)]
+            now = timezone.now()
+            if action == "begin" and not room.started_at and run == players[0]:
+                if now >= room.created_at + rooms.LOBBY_TTL:
+                    raise rooms.RoomError("Время ожидания истекло. Создайте новую комнату.")
+                rooms.start_game(room, now)
+            elif run.completed and action in {"return", "again"}:
+                run = rooms.play_again(room, run, now, action == "again")
+                request.session["quiz_run"] = str(run.pk)
+    except rooms.RoomError as error:
+        request.session["quiz_error"] = str(error)
+    return redirect("minigames:index")
+
+
+@require_POST
+@transaction.atomic
+def play(request, action):
+    current = current_run(request)
+    if not current or request.POST.get("run", str(current.pk)) != str(current.pk):
+        return redirect("minigames:index")
+    room = None
+    if current.room_id:
+        room = GameRoom.objects.select_for_update().get(pk=current.room_id)
+        players = rooms.members(room)
+        if current not in players or not room.started_at:
+            return redirect("minigames:index")
+        run = players[players.index(current)]
+    else:
+        run = GameRun.objects.select_for_update().get(pk=current.pk)
+    now = timezone.now()
+    if room:
+        rooms.sync_room(room, players, now)
+    if (run.completed or run.abandoned or now < run.round_started_at
+            or request.POST.get("round") != str(run.round_number)):
+        return redirect("minigames:index")
+    state = duel_status(run, now)
+    if state and state["phase"] != "playing":
+        return redirect("minigames:index")
+    if action == "repeat" and not run.answered and remaining_seconds(run, now):
+        replay(run)
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse({"score": run.score})
+    elif action == "answer" and not run.answered:
+        title = request.POST.get("manual_answer", "").strip()
+        skipped = request.POST.get("skip") == "1"
+        if not skipped and remaining_seconds(run, now) and not 0 < len(title) <= ANSWER_MAX_LENGTH:
+            request.session["quiz_error"] = "Сначала введите название аниме. Попытка сохранена."
+            return redirect("minigames:index")
+        if room:
+            run.previous_place = rooms.standings(players).index(run) + 1
+            run.save(update_fields=["previous_place"])
+        answer_round(run, now, round_question(run), "" if skipped else title)
+        if room:
+            rooms.shorten_wait(room, players, now)
+    elif action == "next" and run.answered:
+        if room:
+            if run == players[0] and all(player.answered for player in players):
+                rooms.advance_room(room, players, now)
+        elif run.round_number + 1 >= len(run.question_ids):
+            finish_run(run)
+        else:
+            next_round(run, now)
     return redirect("minigames:index")

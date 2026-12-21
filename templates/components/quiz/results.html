@@ -1,0 +1,42 @@
+{% load display %}
+<section class="quiz-outcome{% if summary.win or summary.solo %} is-win{% elif summary.draw %} is-draw{% endif %}">
+  <div class="row quiz-symbol">
+    {% include "components/quiz/wave.html" %}
+    {% if summary.win or summary.solo or summary.draw %}
+      {% include "components/icon.html" with path="icons/trophy.svg" %}
+    {% else %}
+      {% include "components/icon.html" with path="icons/flag.svg" %}
+    {% endif %}
+    {% include "components/quiz/wave.html" %}
+  </div>
+  <h1>{% if summary.solo %}Игра завершена{% elif summary.draw %}Ничья!{% elif summary.win %}Вы победили!{% else %}Вы проиграли{% endif %}</h1>
+  <p>{% if summary.solo %}Правильных ответов: {{ run.correct }} из {{ round_count }}.{% elif summary.draw %}Вы разделили первое место.{% else %}
+    {{ room.place }}-е место из {{ room.players|length }}.
+    {% if summary.win %}Вы опередили {{ summary.rival }} на{% else %}Отставание от {{ summary.rival }} —{% endif %}
+    {{ summary.gap|grouped }} {{ summary.gap|counted:"балл,балла,баллов" }}.
+  {% endif %}</p>
+</section>
+<div class="quiz-total">
+  <div><strong>{{ base_score|grouped }}</strong><small>За ответы</small></div>+
+  <div><strong>{{ speed_score|grouped }}</strong><small>За скорость</small></div>
+  {% if run.replay_cost %}−<div><strong>{{ run.replay_cost }}</strong><small>За повторы</small></div>{% endif %}=
+  <div><strong>{{ run.score|grouped }}</strong><small>Всего баллов</small></div>
+</div>
+<table class="quiz-table">
+  <thead><tr><th>Место</th><th>Игрок</th><th>Верно</th><th>Баллы</th></tr></thead>
+  <tbody>
+  {% for player in room.players %}
+    <tr{% if player.me %} class="is-me"{% endif %}>
+      <td>{% if forloop.first %}{% include "components/icon.html" with path="icons/trophy.svg" %}{% endif %}{{ forloop.counter }}</td>
+      <td>{% if player.me %}Вы ({{ player.name }}){% else %}{{ player.name }}{% endif %}</td>
+      <td>{{ player.correct }} / {{ round_count }}</td>
+      <td>{{ player.score|grouped }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form class="quiz-actions" method="post" action="{% url 'minigames:again' %}">
+  {% include "components/quiz/run_fields.html" %}
+  <button class="btn secondary" formaction="{% url 'minigames:return' %}">В комнату</button>
+  <button class="btn">{% include "components/icon.html" with path="icons/ui/game.svg" %}Играть ещё раз</button>
+</form>

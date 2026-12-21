@@ -50,7 +50,7 @@ def playback_source(request, episode, preferences):
         quality = "auto"
 
     sources = list(episode.sources.all())
-    demo = episode.video_asset == "media/demo.mp4" and not episode.video
+    demo = not sources and episode.video_asset == "media/demo.mp4" and not episode.video
     video_url = episode.player_url("player:media") if episode.video or episode.video_asset else ""
     label = "Заставка" if demo else episode.season.anime.translation_label
     resolution = "1080p" if demo else ""
@@ -71,7 +71,6 @@ def playback_source(request, episode, preferences):
         label = selected.get_track_display()
         resolution = selected.get_quality_display()
         qualities = [(str(source.quality), source.get_quality_display()) for source in choices]
-        demo = False
 
     query = {"variant": track}
     if quality != "auto":

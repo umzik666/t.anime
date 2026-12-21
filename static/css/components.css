@@ -440,6 +440,12 @@ a.badge:hover { background: var(--background-700); }
   .footer-link { font-size: 13px; }
   .modal { width: calc(100% - 32px); padding: 20px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .header-nav a, .footer-link { transition: background-color .18s, color .18s, border-color .18s, transform .16s; }
+  .btn:active { transform: scale(.97); }
+  .anime-card { transition: transform .22s ease; }
+  .anime-card:is(:hover, :focus-within) { transform: translateY(-3px); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
 }

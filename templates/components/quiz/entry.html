@@ -1,0 +1,25 @@
+<section class="quiz-banner">
+  <div class="row quiz-symbol">
+    {% include "components/quiz/wave.html" %}
+    {% include "components/icon.html" with path="icons/game-controller.svg" %}
+    {% include "components/quiz/wave.html" %}
+  </div>
+  <h1>Угадайте аниме по опенингу</h1>
+  <p>До 10 игроков  ·  10 раундов  ·  20 секунд на ответ</p>
+</section>
+<form method="post" action="{% url 'minigames:start' %}" class="quiz-join" data-join novalidate>
+  {% csrf_token %}
+  <label for="room-code">Код комнаты</label>
+  <div class="row">
+    <input type="text" id="room-code" name="code" inputmode="numeric" maxlength="12" autocomplete="off"
+           placeholder="6 цифр от ведущего" value="{{ room_code }}" aria-describedby="code-help"{% if quiz_error %} aria-invalid="true"{% endif %}>
+    <button class="btn" name="mode" value="join">Войти</button>
+  </div>
+  <p id="code-help" aria-live="polite"{% if quiz_error %} class="quiz-error"{% endif %}>{{ quiz_error|default:"Введите код ведущего или создайте свою комнату." }}</p>
+</form>
+<div class="quiz-or">или</div>
+<form action="{% url 'minigames:start' %}" method="post">
+  {% csrf_token %}
+  <button class="btn" name="mode" value="create">{% include "components/icon.html" with path="icons/ui/game.svg" %}Создать комнату</button>
+</form>
+<p class="quiz-invite">Пригласите друзей по коду и начните игру, когда все будут готовы.</p>

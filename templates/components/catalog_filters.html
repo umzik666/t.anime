@@ -1,0 +1,76 @@
+<dialog class="modal catalog-filters" id="catalog-filters" aria-labelledby="filters-title">
+  <form action="{{ catalog_url }}" method="get" class="stack">
+    <input type="hidden" name="q" value="{{ filters.q }}">
+    <input type="hidden" name="sort" value="{{ filters.sort }}">
+    <header class="row spread">
+      <h2 class="row" id="filters-title">{% include "components/icon.html" with path="icons/options.svg" %}Фильтры</h2>
+      <button type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
+    </header>
+    <div class="catalog-fields">
+      <fieldset class="filter-genres">
+        <legend>Жанры</legend>
+        <div class="genre-options" id="genre-options" style="--genre-rows: {{ genre_rows }}">
+          <label class="check-field"><input type="checkbox" data-clear-group="genre"{% if not filters.genres %} checked{% endif %}> Все жанры</label>
+          {% for genre in catalog_genres %}
+            <label class="check-field{% if genre.title|length > 16 %} long-genre{% endif %}"><input type="checkbox" name="genre" value="{{ genre.slug }}"{% if genre.slug in filters.genres %} checked{% endif %}> {{ genre.title }}</label>
+          {% endfor %}
+          {% for genre in extra_catalog_genres %}
+            <label class="check-field extra-genre{% if genre.title|length > 16 %} long-genre{% endif %}"><input type="checkbox" name="genre" value="{{ genre.slug }}"> {{ genre.title }}</label>
+          {% endfor %}
+        </div>
+        {% if extra_catalog_genres %}
+          <button class="row more-genres" type="button" data-disclosure aria-expanded="false" aria-controls="genre-options" hidden>
+            <span>Показать ещё {{ extra_catalog_genres|length }}</span><span>Скрыть</span>
+            {% include "components/icon.html" with path="icons/chevron-down.svg" %}
+          </button>
+        {% endif %}
+      </fieldset>
+      <fieldset class="filter-years">
+        <legend>Год выпуска</legend>
+        <div class="filter-chips">
+          {% for value,label in year_groups %}
+            <label class="filter-chip">
+              <input type="radio" name="year" value="{{ value }}"{% if filters.year == value %} checked{% endif %}>
+              <span class="btn compact secondary">{{ label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="filter-status">
+        <legend>Статус</legend>
+        <label class="check-field"><input type="radio" name="status" value=""{% if not filters.status %} checked{% endif %}> Все</label>
+        {% for value, label in statuses %}
+          <label class="check-field"><input type="radio" name="status" value="{{ value }}"{% if filters.status == value %} checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="filter-kind">
+        <legend>Тип</legend>
+        {% for value, label in kinds %}
+          <label class="check-field"><input type="checkbox" name="kind" value="{{ value }}"{% if value in filters.kinds or not request.GET and value == 'tv' %} checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset class="filter-rating">
+        <legend>Рейтинг</legend>
+        <div class="filter-chips rating-chips">
+          {% for minimum in "789" %}
+            <label class="filter-chip">
+              <input type="radio" name="rating" value="{{ minimum }}"{% if filters.rating == minimum or not request.GET and minimum == '7' %} checked{% endif %}>
+              <span class="btn compact secondary">≥ {{ minimum }}.0</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="filter-episodes">
+        <legend>Количество серий</legend>
+        <div class="filter-chips">
+          <input type="number" name="episodes_min" min="0" value="{{ filters.episodes_min }}" placeholder="От" aria-label="Количество серий от">
+          <input type="number" name="episodes_max" min="0" value="{{ filters.episodes_max }}" placeholder="До" aria-label="Количество серий до">
+        </div>
+      </fieldset>
+    </div>
+    <div class="filter-actions">
+      <button class="btn" type="submit">Применить</button>
+      <a class="btn secondary" href="{{ catalog_url }}">Сбросить</a>
+    </div>
+  </form>
+</dialog>

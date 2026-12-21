@@ -12,6 +12,17 @@ def media_or_static(upload, asset):
 
 
 class Genre(models.Model):
+    DEFAULT_COVERS = {
+        "shounen": "one-piece-wide.png",
+        "historical": "dororo.jpeg",
+        "demons": "demon-slayer-wide.png",
+        "supernatural": "jujutsu-kaisen-wide.jpeg",
+        "thriller": "chainsaw-man.jpeg",
+        "military": "attack-on-titan-final.jpeg",
+        "parody": "gintama-the-final.png",
+        "music": "bocchi.png",
+    }
+
     title = models.CharField("Название", max_length=60, unique=True)
     english_title = models.CharField("Название на английском", max_length=60, blank=True)
     directory_order = models.PositiveSmallIntegerField(
@@ -35,7 +46,10 @@ class Genre(models.Model):
 
     @property
     def cover_url(self):
-        return media_or_static(None, self.cover_asset)
+        if self.cover_asset:
+            return static(self.cover_asset)
+        filename = self.DEFAULT_COVERS.get(self.slug, "action.png")
+        return static(f"images/anime/{filename}")
 
 
 class Studio(models.Model):

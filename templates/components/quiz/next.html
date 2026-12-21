@@ -1,0 +1,3 @@
+<button class="btn" data-next{% if room and not room.ready or room and not room.host %} disabled{% endif %}>
+  {% if last_round %}Итоги игры{% else %}Следующий раунд{% endif %}{% if room %}<span data-countdown>{{ room.countdown }}</span>{% endif %}
+</button>

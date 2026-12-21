@@ -34,7 +34,11 @@ YEAR_RANGES = {
 CATALOG_YEARS = [
     ("", "Все годы"), ("2024-2026", "2024–2026"), ("2020-2023", "2020–2023"), ("before-2020", "До 2020"),
 ]
-CATALOG_GENRES = ("action", "adventure", "romance", "comedy", "drama", "fantasy")
+CATALOG_GENRES = (
+    "action", "adventure", "romance", "comedy", "drama", "fantasy",
+    "horror", "sci-fi", "mystery", "slice-of-life", "psychological", "sports", "shounen",
+    "historical", "demons", "supernatural", "thriller", "military", "parody", "music",
+)
 
 
 def anime_queryset():
@@ -122,16 +126,22 @@ def catalog_context(request, *, per_page=12, default_sort="popular"):
 
 
 def catalog(request):
-    context = catalog_context(request)
+    context = catalog_context(request, per_page=15)
     genres = list(Genre.objects.all())
     selected = [genre for genre in genres if genre.slug in context["filters"]["genres"]]
     priority = {slug: rank for rank, slug in enumerate(CATALOG_GENRES)}
     main = sorted(genres, key=lambda genre: priority.get(genre.slug, len(priority)))
-    visible = list(dict.fromkeys([*selected, *main]))[:max(len(CATALOG_GENRES), len(selected))]
+    visible = list(dict.fromkeys([*selected, *main]))[:max(6, len(selected))]
+    filter_params = [
+        (key, value) for key in ("genre", "year", "status", "kind", "rating", "episodes_min", "episodes_max")
+        for value in request.GET.getlist(key) if value
+    ]
     return render(request, "pages/catalog.html", {
         **context,
         "current_genre": selected[0] if len(selected) == 1 else None,
+        "filter_params": filter_params,
         "catalog_genres": visible,
+        "genre_rows": (len(main) + 3) // 3,
         "extra_catalog_genres": [genre for genre in main if genre not in visible],
         "year_groups": CATALOG_YEARS,
         "statuses": [(key, label) for key, label in Anime.Status.choices

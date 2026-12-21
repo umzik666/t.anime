@@ -24,6 +24,7 @@ def notice_context(request):
     sort = request.GET.get("sort", "recent")
     period = request.GET.get("period", "")
     q = request.GET.get("q", "").strip()[:100]
+    
     if category in Notification.Category.values:
         notices = notices.filter(category=category)
     elif category == "unread":

@@ -1,0 +1,44 @@
+{% load display %}
+<aside class="stack quiz-sidebar">
+  <section class="surface quiz-board">
+    <div class="row spread">
+      <h3 class="row">{% include "components/icon.html" with path="icons/game-controller.svg" %}
+        {% if room %}Комната {{ room.code }}{% elif not run %}Комната{% else %}Лидеры{% endif %}
+      </h3>
+      {% if room or not run %}<span><span data-player-count>{{ room.players|length }}</span> из 10</span>{% endif %}
+    </div>
+    <ol data-standings>
+      {% for player in room.players %}
+        <li{% if player.me %} class="is-me"{% endif %}>
+          <span>{{ forloop.counter }}</span>
+          <span>{% if player.me %}Вы ({{ player.name }}){% else %}{{ player.name }}{% endif %}</span>
+          <strong>{{ player.score|grouped }}</strong>
+        </li>
+      {% empty %}
+        {% for leader in leaders %}
+          <li><span>{{ forloop.counter }}</span><span>{{ leader.user__username }}</span><strong>{{ leader.best|grouped }}</strong></li>
+        {% empty %}
+          {% if run %}<li class="muted">Результатов пока нет.</li>
+          {% else %}{% for seat in "1234567890" %}<li><span>{{ forloop.counter }}</span><span class="muted">Свободное место</span><strong>0</strong></li>{% endfor %}{% endif %}
+        {% endfor %}
+      {% endfor %}
+    </ol>
+    {% if duel.phase == "playing" %}
+      <form method="post" action="{% url 'minigames:duel_cancel' %}">{% csrf_token %}<button class="btn secondary">Покинуть дуэль</button></form>
+    {% endif %}
+  </section>
+  <section class="surface quiz-rules">
+    <h3 class="row">{% include "components/icon.html" with path="icons/flash.svg" %}{% if question and run.answered %}За этот раунд{% else %}Как набрать баллы{% endif %}</h3>
+    {% if question and run.answered %}
+      <p class="row spread">Верный ответ <strong>{% if run.answer_correct %}+500{% else %}0{% endif %}</strong></p>
+      <p class="row spread">Бонус за скорость <strong>{% if bonus %}+{% endif %}{{ bonus }}</strong></p>
+      <small>{% if run.answer_correct %}На таймере осталось {{ bonus_seconds }} {{ bonus_seconds|counted:"секунда,секунды,секунд" }}. Бонус за скорость — {{ bonus }} {{ bonus|counted:"балл,балла,баллов" }}.
+      {% elif run.answer_seconds == None %}На ответ было {{ limit }} секунд. Баллы за скорость начисляются только за верный ответ.
+      {% else %}Вы успели ответить, но бонус за скорость начисляется только за верный ответ.{% endif %}</small>
+    {% else %}
+      <p class="row spread">Верный ответ <strong>+500</strong></p>
+      <p class="row spread">За каждую оставшуюся секунду <strong>+25</strong></p>
+      <small>Один ответ за раунд. Побеждает игрок с наибольшей суммой баллов за {{ round_count }} {{ round_count|counted:"раунд,раунда,раундов" }}.</small>
+    {% endif %}
+  </section>
+</aside>

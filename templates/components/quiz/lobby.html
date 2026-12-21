@@ -1,0 +1,46 @@
+{% if room.phase == "expired" %}
+  <h1>Время ожидания истекло</h1>
+  <button class="btn" form="leave-room">К выбору комнаты</button>
+{% else %}
+  <section class="quiz-banner">
+    <p>Код комнаты</p>
+    <div class="row quiz-symbol">
+      {% include "components/quiz/wave.html" %}
+      <button data-copy-code title="Скопировать код" aria-label="Скопировать код {{ room.code }}">{{ room.code }}</button>
+      {% include "components/quiz/wave.html" %}
+    </div>
+    <p data-invite aria-live="polite">{% if room.phase == "countdown" %}Все игроки в комнате. Ведущий запустил игру.{% elif room.host %}Отправьте код друзьям, чтобы они могли присоединиться.{% else %}Вы в комнате. Дождитесь, когда ведущий начнёт игру.{% endif %}</p>
+  </section>
+  <section class="quiz-players">
+    <div class="row spread">
+      <h2>Игроки</h2>
+      <strong><span data-player-count>{{ room.players|length }}</span> из 10</strong>
+    </div>
+    <ol class="quiz-seats">
+      {% for player in room.players %}
+        <li{% if player.me %} class="is-me"{% endif %}>{% include "components/icon.html" with path="icons/person.svg" %}
+          <span>{% if player.me %}Вы ({{ player.name }}){% else %}{{ player.name }}{% endif %}</span>
+          {% if player.host %}<small>Ведущий</small>{% endif %}
+        </li>
+      {% endfor %}
+      {% for slot in "1234567890" %}{% if forloop.counter > room.players|length %}
+        <li class="empty">{% include "components/icon.html" with path="icons/person.svg" %}Свободное место</li>
+      {% endif %}{% endfor %}
+    </ol>
+  </section>
+  <section class="quiz-rules">
+    <h3 class="row">{% include "components/icon.html" with path="icons/flash.svg" %}10 раундов по 20 секунд</h3>
+    <p>Введите название аниме и нажмите Enter. За верный ответ вы получите 500 баллов и ещё 25 за каждую оставшуюся секунду.</p>
+  </section>
+  <form action="{% url 'minigames:begin' %}" method="post" class="quiz-actions">
+    {% include "components/quiz/run_fields.html" %}
+    <button class="btn secondary" form="leave-room">Выйти</button>
+    {% if room.phase == "countdown" %}
+      <span class="btn quiz-countdown" role="status">{% include "components/icon.html" with path="icons/timer.svg" %}Старт через <span data-countdown>{{ room.countdown }}</span> сек.</span>
+    {% elif room.host %}
+      <button class="btn">{% include "components/icon.html" with path="icons/ui/game.svg" %}Начать игру</button>
+    {% else %}
+      <span class="btn quiz-countdown" role="status">Ожидаем старта</span>
+    {% endif %}
+  </form>
+{% endif %}

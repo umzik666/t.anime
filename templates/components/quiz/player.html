@@ -1,0 +1,49 @@
+{% load static %}
+<section class="quiz-player"{% if not question %} inert{% endif %}>
+  <div class="surface quiz-screen">
+    {% if question %}
+      <audio data-fragment preload="auto" src="{% if question.clip %}{{ question.clip.url }}{% else %}{% static question.demo_track %}{% endif %}"></audio>
+    {% endif %}
+    <button type="button" class="quiz-hidden-box" data-play aria-label="Воспроизвести фрагмент">
+      {% include "components/icon.html" with path="icons/eye-off.svg" %}
+      {% if question and not question.clip %}
+        <span>Музыкальная подсказка</span>
+        <span>{{ question.prompt }}</span>
+      {% elif question and not question.has_video %}
+        <span>Слушайте опенинг</span>
+        <span>Обложка и название откроются после ответа</span>
+      {% else %}
+        <span>Видеоряд скрыт до ответа</span>
+        <span>Видео откроется, когда вы отправите ответ</span>
+      {% endif %}
+    </button>
+    <div class="quiz-visualizer" aria-hidden="true">{% for bar in "123456789012345678" %}<i></i>{% endfor %}</div>
+    <small data-audio-message role="status"></small>
+  </div>
+  <div class="quiz-controls">
+    <progress max="{{ limit }}" value="0" data-timeline aria-label="Воспроизведение"></progress>
+    <div class="row spread">
+      <div class="row quiz-volume">
+        <button type="button" aria-label="Выключить звук" data-mute>{% include "components/icon.html" with path="icons/volume-high.svg" %}</button>
+        <input type="range" min="0" max="1" step=".05" value=".75" data-volume aria-label="Громкость">
+        <small data-time>00:00 / 00:{{ limit }}</small>
+      </div>
+      <form method="post" action="{% url 'minigames:repeat' %}" data-repeat>
+        {% include "components/quiz/run_fields.html" %}
+        <button class="btn secondary">↺ Повторить (−2 очка)</button>
+      </form>
+    </div>
+  </div>
+</section>
+<div class="surface quiz-answer"{% if not question %} inert{% endif %}>
+  <h1>Из какого аниме этот опенинг?</h1>
+  <form method="post" action="{% url 'minigames:answer' %}" data-quiz-answer novalidate>
+    {% include "components/quiz/run_fields.html" %}
+    <label for="quiz-title" id="answer-help"{% if question and quiz_error %} class="quiz-error"{% endif %} aria-live="polite">{% if question and quiz_error %}{{ quiz_error }}{% else %}Введите название аниме и нажмите Enter{% endif %}</label>
+    <div class="row">
+      <input id="quiz-title" name="manual_answer" type="text" placeholder="Название аниме…" maxlength="{{ answer_max_length }}" autocomplete="off" spellcheck="false" required>
+      <button class="btn" type="submit">Ответить</button>
+    </div>
+    {% if question and not room %}<button class="quiz-skip" name="skip" value="1" formnovalidate>Пропустить</button>{% endif %}
+  </form>
+</div>

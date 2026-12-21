@@ -1,0 +1,34 @@
+{% load display %}
+<section class="surface quiz-reveal">
+  {% if question.has_video %}
+    <video controls playsinline preload="metadata" src="{{ question.clip.url }}"{% if question.anime.backdrop_url %} poster="{{ question.anime.backdrop_url }}"{% endif %}></video>
+  {% elif question.anime.backdrop_url %}
+    <img class="quiz-art" src="{{ question.anime.backdrop_url }}" alt="">
+  {% else %}
+    <div class="quiz-art row quiz-symbol">
+      {% include "components/quiz/wave.html" %}
+      {% include "components/icon.html" with path="icons/musical-notes.svg" %}
+      {% include "components/quiz/wave.html" %}
+    </div>
+  {% endif %}
+  <div class="quiz-title">
+    <p class="row">{% include "components/icon.html" with path="icons/musical-notes.svg" %}Правильный ответ</p>
+    <h1>{{ question.answer }}</h1>
+    {% if question.anime.original_title %}<p>{{ question.anime.original_title }}</p>{% endif %}
+  </div>
+</section>
+<div class="surface quiz-feedback" role="status">
+  <h2 class="row">
+    {% if run.answer_correct %}{% include "components/icon.html" with path="icons/checkmark-circle.svg" %}Верно! +{{ points }} {{ points|counted:"балл,балла,баллов" }}
+    {% else %}{% include "components/icon.html" with path="icons/timer.svg" %}{% if run.answer_seconds == None %}Время вышло{% else %}Неверный ответ{% endif %}{% endif %}
+  </h2>
+  <p>{% if not room %}{% if run.answer_correct %}Верно{% else %}Правильный ответ{% endif %} — {{ question.answer }}
+    {% elif run.answer_correct %}Вы ответили за {{ run.answer_seconds }} {{ run.answer_seconds|counted:"секунду,секунды,секунд" }}{% if run.previous_place > room.place %} и поднялись с {{ run.previous_place }}-го места на {{ room.place }}-е{% endif %}.
+    {% else %}{% if run.answer_seconds == None %}За этот раунд баллы не начислены.{% else %}Баллы не начислены.{% endif %} Вы {% if run.previous_place == room.place %}остались {% endif %}на {{ room.place }}-м месте.{% endif %}
+  </p>
+  <form class="row spread" method="post" action="{% url 'minigames:next' %}">
+    {% include "components/quiz/run_fields.html" %}
+    {% if question.anime %}<a class="btn secondary" href="{{ question.anime.get_absolute_url }}"{% if room %} target="_blank" rel="noopener"{% endif %}>К странице аниме</a>{% endif %}
+    {% include "components/quiz/next.html" %}
+  </form>
+</div>

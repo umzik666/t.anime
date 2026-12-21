@@ -226,29 +226,6 @@
 .auth-safety, .auth-registered-profile { padding: 16px; border-radius: var(--radius); background: var(--background-900); }
 .auth-registered-profile { display: flex; text-align: left; align-items: center; gap: 10px; }
 .auth-registered-profile > div { flex: 1; min-width: 0; }
-.quiz-page { padding-top: 32px; }
-.quiz-top { border-bottom: 1px solid var(--background-700); padding-bottom: 12px; margin-bottom: 40px; }
-.quiz-top .badge .icon { width: 14px; height: 14px; }
-.quiz-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 24px; }
-.quiz-screen { position: relative; min-height: 355px; display: grid; place-items: center; border-radius: var(--radius); overflow: hidden; background: var(--background-800); }
-.quiz-screen:has(> video:not(.quiz-audio-only)) { min-height: 0; }
-.quiz-screen video:not(.quiz-audio-only) { display: block; width: 100%; }
-.quiz-audio-only { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.quiz-hidden-box { text-align: center; align-items: center; gap: 6px; padding: 20px; background: var(--background-900); border-radius: var(--radius); }
-.quiz-hidden-box .icon { width: 28px; height: 28px; }
-.quiz-player { gap: 8px; }
-.quiz-sidebar { gap: 24px; }
-.quiz-leaders { list-style: none; padding: 0; }
-.quiz-leaders li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--background-700); }
-.quiz-leaders li span:last-child { margin-left: auto; white-space: nowrap; }
-.quiz-answer-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.quiz-modes { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; }
-.quiz-modes label { position: relative; }
-.quiz-modes input { position: absolute; opacity: 0; }
-.quiz-modes label span { display: block; padding: 4px 10px; border: 1px solid var(--brand-400); border-radius: 20px; cursor: pointer; }
-.quiz-modes input:checked + span { background: var(--brand-500); }
-.quiz-modes input:focus-visible + span { outline: 2px solid var(--brand-300); outline-offset: 2px; }
-.quiz-modes legend { color: var(--brand-300); padding: 0; margin-bottom: 8px; }
 @media (max-width: 1170px) {
   .account-layout { grid-template-columns: 208px minmax(0, 1fr); }
   .account-nav-link { font-size: var(--small-size); }

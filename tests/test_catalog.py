@@ -1,6 +1,8 @@
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -70,12 +72,22 @@ class CatalogTests(TestCase):
         self.assertEqual(response.context["total_genres"], 2)
         self.assertEqual(response.context["anime_count"], 2)
 
+    def test_genre_cover_fallbacks_exist_and_preserve_custom_images(self):
+        url = reverse("anime:genres")
+        genre = Genre.objects.create(title="Пародия", slug="parody")
+        self.assertContains(self.client.get(url), 'src="' + genre.cover_url + '"')
+        for filename in (*Genre.DEFAULT_COVERS.values(), "action.png"):
+            self.assertTrue(finders.find(f"images/anime/{filename}"), filename)
+        genre.cover_asset = "images/anime/orb.png"
+        self.assertEqual(genre.cover_url, static(genre.cover_asset))
+
     def test_pagination_keeps_both_genres(self):
         genres = list(self.anime.genres.all())
-        for i in range(12):
+        for i in range(15):
             item = Anime.objects.create(title=f"Сериал {i}", slug=f"series-{i}", year=2024, rating=7)
             item.genres.add(*genres)
         response = self.client.get(reverse("anime:catalog"), {"genre": ["action", "comedy"]})
+        self.assertEqual(len(response.context["page_obj"]), 15)
         self.assertContains(response, 'href="?genre=action&amp;genre=comedy&amp;page=2"')
 
     def test_review_score_is_separate_from_catalog_rating(self):

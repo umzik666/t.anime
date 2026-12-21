@@ -1,0 +1,40 @@
+<section class="quiz-banner" role="status">
+  <div class="row quiz-symbol">
+    {% include "components/quiz/wave.html" %}
+    {% include "components/icon.html" with path="icons/game-controller.svg" %}
+    {% include "components/quiz/wave.html" %}
+  </div>
+  {% if duel.phase == "waiting" %}
+    <h1>Ищем соперника</h1>
+    <p>Игра начнётся, когда подключится игрок с той же сложностью.</p>
+  {% elif duel.phase == "search_expired" or duel.phase == "opponent_left" or duel.phase == "expired" or duel.phase == "cancelled" %}
+    <h1>{% if duel.phase == "search_expired" %}Соперник не найден{% elif duel.phase == "opponent_left" %}Соперник покинул игру{% elif duel.phase == "expired" %}Время дуэли истекло{% else %}Дуэль отменена{% endif %}</h1>
+  {% elif run.completed %}
+    <h1>{% if duel.outcome == "win" %}Вы победили!{% elif duel.outcome == "loss" %}Победил соперник{% elif duel.outcome == "draw" %}Ничья{% else %}Игра завершена{% endif %}</h1>
+    <p>Правильных ответов: {{ run.correct }} из {{ round_count }} · Очки: {{ run.score }}</p>
+    {% if duel.phase == "finished" %}<p>Соперник {{ duel.opponent }} набрал {{ duel.opponent_score }} очков.</p>
+    {% elif duel.phase == "waiting_result" %}<p>Ждём, когда соперник закончит игру.</p>{% endif %}
+  {% else %}
+    <h1>Как будем играть?</h1>
+    <p>Угадайте аниме по фрагменту опенинга или по подсказке.</p>
+  {% endif %}
+</section>
+{% if duel.phase == "waiting" %}
+  <form action="{% url 'minigames:duel_cancel' %}" method="post">{% csrf_token %}<button class="btn secondary">Отменить поиск</button></form>
+{% else %}
+  {% if run %}<button class="btn" form="leave-room">Игра с друзьями</button>{% else %}<a class="btn" href="{% url 'minigames:index' %}">Игра с друзьями</a>{% endif %}
+  <form method="post" action="{% url 'minigames:start' %}" class="stack">
+    {% csrf_token %}
+    <fieldset class="quiz-modes-list">
+      <legend>Сложность</legend>
+      {% for value,label in difficulties %}
+        <label><input type="radio" name="difficulty" value="{{ value }}"{% if value == difficulty %} checked{% endif %}>{{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="quiz-actions">
+      <button class="btn secondary" name="mode" value="solo">Играть в одиночку</button>
+      <button class="btn" name="mode" value="duel">Найти соперника</button>
+    </div>
+  </form>
+  {% if run.completed and not request.user.is_authenticated %}<a class="quiz-invite" href="{% url 'accounts:login' %}?next={% url 'minigames:index' %}">Войдите для сохранения следующих результатов</a>{% endif %}
+{% endif %}

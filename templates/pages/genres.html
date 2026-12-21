@@ -25,7 +25,9 @@
     <div class="genres-grid">
       {% for genre in genres %}
         <a class="surface genre-card" href="{{ catalog_url }}?genre={{ genre.slug }}">
-          {% if genre.cover_url %}<div class="genre-card-cover"><img src="{{ genre.cover_url }}" alt="" loading="lazy"></div>{% endif %}
+          <div class="genre-card-cover">
+            <img src="{{ genre.cover_url }}" alt="" width="356" height="200"{% if forloop.counter > 3 %} loading="lazy"{% endif %}>
+          </div>
           <div class="genre-card-copy">
             <h2>{{ genre.title }}{% if genre.english_title %} ({{ genre.english_title }}){% endif %}</h2>
             <p>{{ genre.description }}</p>
