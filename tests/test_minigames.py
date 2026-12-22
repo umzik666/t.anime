@@ -17,6 +17,39 @@ class QuizTests(TestCase):
         )
         cls.question = GameQuestion.objects.create(prompt="Введите название тайтла.", answer="Фрирен")
 
+    def test_minigame_opens_mode_selector_before_room_entry(self):
+        index = reverse("minigames:index")
+        page = self.client.get(index)
+        self.assertContains(page, "Как будем играть?")
+        self.assertContains(page, f'href="{index}?friends=1"')
+        self.assertNotContains(page, 'id="room-code"')
+        self.assertContains(page, 'name="difficulty" value="standard" checked')
+
+        friends = self.client.get(index + "?friends=1")
+        self.assertContains(friends, 'id="room-code"')
+        self.assertContains(friends, "Создать комнату")
+        self.assertNotContains(friends, "Как будем играть?")
+        self.assertContains(friends, f'class="quiz-close" href="{index}"')
+        self.assertFalse(GameRun.objects.exists())
+
+        room = self.client.post(reverse("minigames:start"), {"mode": "create"}, follow=True)
+        self.assertEqual(room.context["dialog"], "lobby")
+        self.assertEqual(self.client.get(index).context["dialog"], "lobby")
+
+        run = self.client.session["quiz_run"]
+        left = self.client.post(reverse("minigames:leave"), {"run": run}, follow=True)
+        self.assertEqual(left.context["dialog"], "modes")
+
+    def test_friends_after_solo_returns_directly_to_room_entry(self):
+        self.client.post(reverse("minigames:start"), {"mode": "solo"})
+        run = self.client.session["quiz_run"]
+        self.client.post(reverse("minigames:answer"), {"run": run, "round": 0, "skip": 1})
+        self.client.post(reverse("minigames:next"), {"run": run, "round": 0})
+        self.assertContains(self.client.get(reverse("minigames:index")), 'name="next" value="friends"')
+        page = self.client.post(reverse("minigames:leave"), {"run": run, "next": "friends"}, follow=True)
+        self.assertEqual(page.context["dialog"], "entry")
+        self.assertNotIn("quiz_run", self.client.session)
+
     def test_guest_can_play_without_public_leaderboard_entry(self):
         self.client.post(reverse("minigames:start"), {"difficulty": "standard"})
         self.client.post(reverse("minigames:answer"), {"round": 0, "manual_answer": "Фрирен"})

@@ -4,7 +4,7 @@
 <header class="surface billing-head">
   <div>
     <h1>{{ title }}</h1>
-    <p>Новая карта появится в способах оплаты. Основную карту можно сменить позже.</p>
+    <p>Основную карту можно сменить в разделе «Способы оплаты».</p>
   </div>
   <div class="billing-chips">
     <span class="billing-chip is-strong">{% if active %}Статус: активна до {{ subscription.ends_at|date:request.user.preferences.date_format }}{% else %}Подписка не активна{% endif %}</span>
@@ -12,27 +12,27 @@
   </div>
 </header>
 {% else %}
-<header class="account-heading row spread">
-  <div>
-    <p class="breadcrumb"><a href="{% url 'accounts:dashboard' %}">Личный кабинет</a> / T+</p>
+<header class="account-heading row spread wrap account-sub-heading">
+  <div class="account-sub-heading-copy">
     <h1>{{ title }}</h1>
+    <p class="muted">Смените способ оплаты, проверьте историю платежей или настройте автопродление T+.</p>
+    <p class="muted small"><strong>Тестовый режим.</strong> Списаний нет, полный номер карты не сохраняется.</p>
   </div>
   <div class="surface account-box account-sub-status">
     <p class="row">{% include "components/icon.html" with path="icons/shield-checkmark.svg" %}<strong>{% if active %}Доступ до {{ subscription.ends_at|date:request.user.preferences.date_format }}{% else %}Подписка не активна{% endif %}</strong></p>
     {% if active %}<p class="muted">Автопродление {{ subscription.renew|yesno:"включено,отключено" }}</p>{% endif %}
   </div>
 </header>
-<p class="surface account-box muted"><strong>Тестовый режим.</strong> Деньги не списываются. От карты сохраняются только последние 4 цифры.</p>
 {% endif %}
-<nav class="row account-tabs" aria-label="Разделы T+">
-  <a class="btn {% if tab == 'index' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:index' %}">Обзор подписки</a>
-  <a class="btn {% if tab == 'method' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:add_method' %}">Добавить карту</a>
-  <a class="btn {% if tab == 'payments' %}primary{% else %}secondary{% endif %}" href="{% url 'subscriptions:payments' %}">История платежей</a>
+<nav class="row wrap account-tabs account-sub-tabs" aria-label="Разделы T+">
+  <a class="btn {% if tab == 'index' %}primary{% else %}secondary{% endif %}"{% if tab == 'index' %} aria-current="page"{% endif %} href="{% url 'subscriptions:index' %}">Обзор подписки</a>
+  <a class="btn {% if tab == 'method' %}primary{% else %}secondary{% endif %}"{% if tab == 'method' %} aria-current="page"{% endif %} href="{% url 'subscriptions:add_method' %}">Добавить карту</a>
+  <a class="btn {% if tab == 'payments' %}primary{% else %}secondary{% endif %}"{% if tab == 'payments' %} aria-current="page"{% endif %} href="{% url 'subscriptions:payments' %}">История платежей</a>
 </nav>
 {% if tab != 'method' %}
 <div class="account-two">
   <section class="surface account-box stack">
-    <h2>Ваш тариф</h2>
+    <h2>Текущий тарифный план</h2>
     {% if active %}
       <h3>{{ subscription.plan.name }}</h3>
       <p><strong class="price">{{ subscription.plan.price|floatformat:"-2" }} сом</strong> / {{ subscription.plan.duration_days }} дней</p>
@@ -69,11 +69,21 @@
           {% if method.holder or method.expiry %}<small>{% if method.holder %}Держатель: {{ method.holder }}{% endif %}{% if method.holder and method.expiry %} · {% endif %}{% if method.expiry %}Срок действия: {{ method.expiry }}{% endif %}</small>{% endif %}
           <div class="billing-method-actions">
             {% if not method.primary %}<form method="post" action="{% url 'subscriptions:method_primary' method.pk %}">{% csrf_token %}<button class="btn primary" type="submit">Сделать основной</button></form>{% endif %}
-            <form method="post" action="{% url 'subscriptions:method_remove' method.pk %}">{% csrf_token %}<button class="btn billing-remove" type="submit">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</button></form>
+            <button class="btn billing-remove" type="button" data-open-dialog="remove-card-{{ method.pk }}">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</button>
           </div>
+          <dialog class="modal account-confirm-dialog" id="remove-card-{{ method.pk }}" aria-labelledby="remove-card-title-{{ method.pk }}" aria-describedby="remove-card-description-{{ method.pk }}">
+            <button class="modal-close" type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
+            <h2 id="remove-card-title-{{ method.pk }}">Удалить карту?</h2>
+            <p id="remove-card-description-{{ method.pk }}">{{ method.label }} исчезнет из списка способов оплаты.</p>
+            <form method="post" action="{% url 'subscriptions:method_remove' method.pk %}" class="row wrap account-confirm-actions">
+              {% csrf_token %}
+              <button class="btn secondary" type="button" data-close-dialog autofocus>Отмена</button>
+              <button class="btn danger" type="submit">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить карту</button>
+            </form>
+          </dialog>
         </div>
       </div>
-    {% empty %}<p class="muted">Добавьте тестовую карту.</p>{% endfor %}
+    {% empty %}<p class="muted">Карт пока нет.</p>{% endfor %}
   </section>
   <section class="surface account-box stack">
     <h2>Тарифы T+</h2>

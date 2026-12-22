@@ -31,7 +31,7 @@
 }
 .quiz-metrics > span:last-child { min-width: 137px; color: var(--light-50); }
 .quiz-metrics .icon { width: 14px; height: 14px; }
-.quiz-metrics small { color: var(--light-50); font: 500 var(--small-size)/17px var(--font-body); white-space: nowrap; }
+.quiz-metrics small { color: var(--light-50); font: 500 var(--small-size)/17px var(--font-body); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .quiz-metrics > .urgent { background: var(--danger); }
 .quiz-columns { display: grid; grid-template-columns: minmax(0, 739fr) minmax(300px, 357fr); gap: 24px; }
 .quiz-main { gap: 24px; min-width: 0; }
@@ -101,7 +101,7 @@
 }
 .quiz-controls > .row { margin-top: 8px; }
 .quiz-volume { gap: 4px; }
-.quiz-volume button { padding: 6px; margin: -6px; }
+.quiz-volume button { padding: 6px; margin: -6px; border-radius: var(--radius); }
 .quiz-volume .icon { width: 14px; height: 14px; }
 .quiz-volume input {
   appearance: none;
@@ -123,12 +123,12 @@
   font: 600 var(--body-size)/20px var(--font-heading);
   margin-bottom: 4px;
 }
-.quiz-page .quiz-error { color: #fda4af; }
+.quiz-page .quiz-error { color: var(--error-300); }
 .quiz-page input[type="text"] { width: 100%; min-height: 40px; font: 600 var(--body-size)/20px var(--font-heading); }
 .quiz-page input[type="text"]::placeholder { color: var(--brand-200); }
-.quiz-page input[aria-invalid="true"] { border-color: #fda4af; }
+.quiz-page input[aria-invalid="true"] { border-color: var(--error-300); }
 .quiz-page input[type="text"]:focus-visible:not(:disabled) { outline: 0; border-color: var(--brand-300); }
-.quiz-page input[aria-invalid="true"]:focus-visible:not(:disabled) { border-color: #fda4af; }
+.quiz-page input[aria-invalid="true"]:focus-visible:not(:disabled) { border-color: var(--error-300); }
 .quiz-answer .btn { min-height: 40px; padding-inline: 15px; }
 .quiz-skip { position: absolute; top: calc(100% + 8px); right: 0; padding: 4px; }
 .quiz-skip:hover { color: var(--light-50); }
@@ -191,6 +191,13 @@ body:has(.quiz-dialog[open]) { overflow: hidden; }
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+@media (min-width: 821px) {
+  .quiz-entry {
+    --quiz-entry-top: clamp(12px, calc((100dvh - 416px) / 2), max(12px, calc(100dvh - 500px)));
+    margin-block-start: var(--quiz-entry-top);
+    max-height: calc(100dvh - var(--quiz-entry-top) - 12px);
+  }
+}
 .quiz-dialog[open] { display: flex; flex-direction: column; gap: 16px; }
 .quiz-dialog > * { flex-shrink: 0; }
 .quiz-dialog::backdrop { background: rgb(7 2 31 / .7); backdrop-filter: blur(2px); }
@@ -252,7 +259,7 @@ body:has(.quiz-dialog[open]) { overflow: hidden; }
 .quiz-seats .empty { background: transparent; border: 1px dashed var(--background-600); color: var(--brand-200); }
 .quiz-lobby .quiz-countdown { background: var(--background-900); pointer-events: none; }
 .quiz-lobby .quiz-rules h3 { min-height: 24px; }
-.quiz-result { --accent: #fda4af; }
+.quiz-result { --accent: var(--error-300); }
 .quiz-result:has(.is-win) { --accent: var(--gold-300); }
 .quiz-result:has(.is-draw) { --accent: var(--brand-300); }
 .quiz-outcome { gap: 4px; min-height: 124px; padding: 0; }
@@ -279,8 +286,9 @@ body:has(.quiz-dialog[open]) { overflow: hidden; }
 .quiz-table tr:nth-child(2) td:first-child { color: var(--gray-400); }
 .quiz-table tr:nth-child(3) td:first-child { color: var(--gold-400); }
 .quiz-table .icon { display: inline-block; vertical-align: -3px; margin-right: 4px; width: 16px; height: 16px; }
-.quiz-modes-list { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.quiz-modes-list { display: flex; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .quiz-modes-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.quiz-modes-list input[type="radio"] { margin: 0; width: 12px; height: 12px; }
 
 @media (max-width: 990px) {
   .quiz-columns { gap: 16px; }
@@ -388,6 +396,6 @@ body:has(.quiz-dialog[open]) { overflow: hidden; }
   @keyframes veil { from { opacity: 0; } }
   @keyframes equalizer { to { transform: scaleY(.32); opacity: .7; } }
   @keyframes trophy { from { transform: translateY(10px) scale(.5) rotate(-14deg); } }
-  @keyframes last-seconds { 50% { box-shadow: 0 0 0 4px rgb(253 164 175 / .12); } }
+  @keyframes last-seconds { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--error-300) 12%, transparent); } }
   @keyframes shake { 25%,75% { transform: translateX(3px); } 50% { transform: translateX(-3px); } }
 }

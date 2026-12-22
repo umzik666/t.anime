@@ -121,7 +121,9 @@ class VideoPlayer {
       volume.value = String(level);
       volume.style.setProperty("--played", `${level * 100}%`);
       mute.setAttribute("aria-pressed", String(video.muted));
-      mute.setAttribute("aria-label", video.muted ? "Включить звук" : "Отключить звук");
+      const label = video.muted ? "Включить звук" : "Отключить звук";
+      mute.setAttribute("aria-label", label);
+      mute.title = label;
     });
     mute.addEventListener("click", () => {
       if (video.volume === 0) video.volume = 0.5;
@@ -221,14 +223,18 @@ class VideoPlayer {
   }
 
   playing(playing) {
+    const moveFocus = playing && this.element.querySelector(".video-big-play:focus-visible");
     this.element.classList.toggle("is-playing", playing);
+    const label = playing ? "Пауза" : "Воспроизвести";
     this.element.querySelectorAll("[data-play]").forEach((button) => {
-      button.setAttribute("aria-label", playing ? "Пауза" : "Воспроизвести");
+      button.setAttribute("aria-label", label);
+      button.title = label;
       const playIcon = button.querySelector("[data-play-icon]");
       const pauseIcon = button.querySelector("[data-pause-icon]");
       if (playIcon) playIcon.hidden = playing;
       if (pauseIcon) pauseIcon.hidden = !playing;
     });
+    if (moveFocus) this.element.querySelector(".video-toolbar [data-play]")?.focus({ preventScroll: true });
   }
 
   async togglePlay() {

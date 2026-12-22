@@ -57,6 +57,41 @@ class PlayerTests(TestCase):
         self.assertEqual(len(b"".join(chunk.streaming_content)), 12)
         self.assertEqual(self.client.get(low.video_url_for(self.next_episode)).status_code, 404)
 
+    def test_watch_render_preserves_only_real_episode_title_and_disables_initial_seek(self):
+        first = self.client.get(self.episode.get_absolute_url())
+        self.assertContains(first, "<h1>Тест — 1 серия: Начало</h1>", html=True)
+        self.assertContains(
+            first,
+            '<input class="video-seek" type="range" min="0" max="0" step="0.01" value="0" '
+            'data-seek disabled aria-label="Перемотка">',
+            html=True,
+        )
+        self.next_episode.title = "Серия 2"
+        self.next_episode.save(update_fields=["title"])
+        placeholder = self.client.get(self.next_episode.get_absolute_url())
+        self.assertContains(placeholder, "<h1>Тест — 2 серия</h1>", html=True)
+
+    def test_watch_and_detail_share_favorite_state(self):
+        self.client.force_login(self.user)
+        anime = self.episode.season.anime
+        watch = self.episode.get_absolute_url() + "?variant=3"
+        favorite = reverse("anime:favorite", args=[anime.slug])
+        inactive = self.client.get(watch)
+        self.assertContains(inactive, 'aria-pressed="false"')
+        self.assertContains(inactive, "/static/icons/ui/favorite.svg")
+        self.assertNotContains(inactive, "/static/icons/ui/heart-active.svg")
+
+        self.assertRedirects(self.client.post(favorite, {"action": "add", "next": watch}), watch)
+        active = self.client.get(watch)
+        self.assertContains(active, 'aria-pressed="true"')
+        self.assertContains(active, "/static/icons/ui/heart-active.svg")
+        self.assertContains(self.client.get(anime.get_absolute_url()), "/static/icons/ui/heart-active.svg")
+
+        self.assertRedirects(self.client.post(favorite, {"action": "remove", "next": watch}), watch)
+        inactive_again = self.client.get(watch)
+        self.assertNotContains(inactive_again, "/static/icons/ui/heart-active.svg")
+        self.assertContains(inactive_again, 'aria-pressed="false"')
+
     def test_player_uses_and_updates_authenticated_preferences(self):
         original = EpisodeSource.objects.create(episode=self.episode, track="3", quality=360, video_asset="media/demo.mp4")
         EpisodeSource.objects.create(episode=self.episode, track="3", quality=1080, video_asset="media/demo.mp4")

@@ -1,6 +1,6 @@
 .auth-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-.auth-layout { padding-block: 40px 80px; }
+.auth-layout { padding-block-start: 24px; }
 .auth-login, .auth-register {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -64,7 +64,7 @@
 
 .account-password { position: relative; }
 .account-password input { padding-right: 40px !important; }
-.account-password-toggle { position: absolute; inset: 5px 5px 5px auto; width: 30px; display: grid; place-items: center; border-radius: 8px; }
+.account-password-toggle { position: absolute; inset: 5px 5px 5px auto; width: 30px; display: grid; place-items: center; border-radius: var(--radius); }
 .account-password-toggle:hover { background: var(--background-700); }
 .account-password-toggle .icon { width: 13px; height: 13px; }
 
@@ -106,8 +106,9 @@
 .auth-badge > .icon { box-sizing: content-box; width: 24px; height: 24px; padding: 12px; border-radius: var(--radius); background: var(--background-800); }
 .auth-code .auth-heading { gap: 10px; margin-bottom: 16px; }
 .auth-code .auth-heading p { max-width: 412px; margin-inline: auto; }
-.auth-recipient { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 40px; padding: 4px 16px; font: 500 16px/1.4 var(--font-body); color: var(--light-50); overflow-wrap: anywhere; }
-.auth-recipient > span { font-size: var(--body-size); color: var(--brand-400); }
+.auth-recipient { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-bottom: 40px; padding: 4px 16px; font: 500 16px/1.4 var(--font-body); color: var(--light-50); }
+.auth-recipient-actions { display: inline-flex; align-items: center; gap: 8px; font-size: var(--body-size); color: var(--brand-400); }
+.auth-email { display: block; min-width: 0; max-width: 100%; white-space: nowrap; overflow-x: auto; }
 .auth-recipient a { font: 600 var(--body-size)/1.4 var(--font-heading); color: var(--brand-200); text-decoration: underline; }
 .auth-recipient a:hover { color: var(--light-50); }
 .auth-code .auth-form { width: 100%; gap: 0; }

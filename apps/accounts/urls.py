@@ -22,7 +22,6 @@ urlpatterns = [
     path("profile/avatar/remove/", views.remove_avatar, name="remove_avatar"),
     path("u/<str:username>/", views.public_profile, name="public_profile"),
     path("favorites/", views.favorites, name="favorites"),
-    path("favorites/export/", views.export_favorites, name="export_favorites"),
     path("history/", views.history, name="history"),
     path("history/clear/", views.remove_history, name="clear_history"),
     path("history/<int:pk>/remove/", views.remove_history, name="remove_history"),

@@ -16,9 +16,9 @@
     </dl>
   </section>
   <form method="get" action="{{ genres_url }}" class="row genres-toolbar">
-    <button class="btn {% if not request.GET.sort %}primary{% else %}secondary{% endif %}" name="sort" value="">Все ({{ total_genres }})</button>
-    <button class="btn {% if request.GET.sort == 'popular' %}primary{% else %}secondary{% endif %}" name="sort" value="popular">Популярные</button>
-    <button class="btn {% if request.GET.sort == 'alphabetical' %}primary{% else %}secondary{% endif %}" name="sort" value="alphabetical">По алфавиту</button>
+    <button class="btn {% if not request.GET.sort %}primary{% else %}secondary{% endif %}" name="sort" value="" aria-pressed="{% if not request.GET.sort %}true{% else %}false{% endif %}">Все ({{ total_genres }})</button>
+    <button class="btn {% if request.GET.sort == 'popular' %}primary{% else %}secondary{% endif %}" name="sort" value="popular" aria-pressed="{% if request.GET.sort == 'popular' %}true{% else %}false{% endif %}">Популярные</button>
+    <button class="btn {% if request.GET.sort == 'alphabetical' %}primary{% else %}secondary{% endif %}" name="sort" value="alphabetical" aria-pressed="{% if request.GET.sort == 'alphabetical' %}true{% else %}false{% endif %}">По алфавиту</button>
     <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Поиск жанра…" aria-label="Поиск жанра">
   </form>
   {% if genres %}
@@ -45,10 +45,10 @@
   <section class="surface genres-promo">
     <div>
       <p>Расширенный поиск</p>
-      <h2>Комбинированный поиск</h2>
+      <h2>Фильтры каталога</h2>
       <p class="muted">Сочетайте жанры и уточняйте год выхода, формат, рейтинг и количество серий.</p>
     </div>
-    <a class="btn primary" href="{{ catalog_url }}">{% include "components/icon.html" with path="icons/ui/filters.svg" %} Открыть каталог с фильтрами</a>
+    <a class="btn primary" href="{{ catalog_url }}">{% include "components/icon.html" with path="icons/ui/filters.svg" %} Открыть каталог</a>
   </section>
 </div>
 {% endblock %}

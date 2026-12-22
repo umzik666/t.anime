@@ -7,9 +7,9 @@
   <input type="hidden" name="q" value="{{ filters.q }}">
   <input type="hidden" name="category" value="{{ filters.category }}">
   <nav class="row wrap search-categories" aria-label="Категории результатов">
-    <a class="btn secondary{% if filters.category == 'all' %} current{% endif %}" href="{% querystring category='all' page=None sort=None %}">Все результаты {{ category_counts.all }}</a>
-    <a class="btn secondary{% if filters.category == 'anime' %} current{% endif %}" href="{% querystring category='anime' page=None sort=None %}">Аниме {{ category_counts.anime }}</a>
-    <a class="btn secondary{% if filters.category == 'users' %} current{% endif %}" href="{% querystring category='users' page=None sort=None %}">Пользователи {{ category_counts.users }}</a>
+    <a class="btn secondary{% if filters.category == 'all' %} current{% endif %}"{% if filters.category == 'all' %} aria-current="page"{% endif %} href="{% querystring category='all' page=None sort=None %}">Все результаты {{ category_counts.all }}</a>
+    <a class="btn secondary{% if filters.category == 'anime' %} current{% endif %}"{% if filters.category == 'anime' %} aria-current="page"{% endif %} href="{% querystring category='anime' page=None sort=None %}">Аниме {{ category_counts.anime }}</a>
+    <a class="btn secondary{% if filters.category == 'users' %} current{% endif %}"{% if filters.category == 'users' %} aria-current="page"{% endif %} href="{% querystring category='users' page=None sort=None %}">Пользователи {{ category_counts.users }}</a>
   </nav>
   {% if filters.category == 'all' or filters.category == 'anime' %}
     <section class="surface search-filter-box">
@@ -53,7 +53,7 @@
           {% elif filters.category == "anime" %}
             {% if filters.q %}По запросу «{{ filters.q }}» найдено{% else %}Найдено{% endif %} {{ result_count }} аниме
           {% else %}
-            По запросу «{{ filters.q }}» {{ result_count }} {{ result_count|counted:"результат,результата,результатов" }}
+            {% if filters.q %}По запросу «{{ filters.q }}»{% else %}Найдено{% endif %} {{ result_count }} {{ result_count|counted:"результат,результата,результатов" }}
           {% endif %}
         </h1>
         {% if filters.category != "characters" %}
@@ -113,12 +113,13 @@
     <section class="surface empty-state search-empty">
       <span class="empty-state-icon">{% include "components/icon.html" with path="icons/ui/search-empty.svg" %}</span>
       <h2>Ничего не найдено</h2>
-      <p>По запросу «{{ filters.q }}» ничего не нашлось.<br>
-        {% if suggestion %}Возможно, вы имели в виду «{{ suggestion }}»?{% else %}Проверьте название или снимите часть фильтров.{% endif %}
+      <p>
+        {% if filters.q %}По запросу «{{ filters.q }}» ничего не нашлось.<br>{% endif %}
+        {% if suggestion %}Возможно, вы имели в виду «{{ suggestion }}»?{% elif filters.category == "users" %}{% if filters.q %}Проверьте имя пользователя или попробуйте другой запрос.{% else %}Введите имя пользователя в строке поиска.{% endif %}{% elif filters.q %}Проверьте название или снимите часть фильтров.{% else %}Введите название аниме или снимите часть фильтров.{% endif %}
       </p>
       <div class="row">
         <a class="btn secondary" href="{% url 'anime:catalog' %}">Вернуться в каталог</a>
-        {% if suggestion %}<a class="btn" href="{{ search_url }}?q={{ suggestion|urlencode }}">Искать «{{ suggestion }}»</a>{% endif %}
+        {% if suggestion %}<a class="btn" href="{{ search_url }}?q={{ suggestion|urlencode }}&amp;category={{ filters.category }}">Искать «{{ suggestion }}»</a>{% endif %}
       </div>
     </section>
   {% endif %}

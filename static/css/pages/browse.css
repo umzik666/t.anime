@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: rgb(7 2 31 / .68);
+  background: color-mix(in srgb, var(--background-950) 68%, transparent);
   border-radius: var(--radius);
   box-shadow: inset 0 -1px 0 rgb(255 255 255 / .25);
   backdrop-filter: blur(2px);
@@ -107,8 +107,7 @@
 .catalog-toolbar .btn .icon { width: 8px; height: 8px; }
 .browse-page input::placeholder { color: var(--brand-100); }
 @media (min-width: 1151px) {
-  body:has(.catalog-page) { --footer-gap: 17px; }
-  .catalog-results .anime-grid { grid-auto-rows: minmax(390px, auto); align-items: start; row-gap: 24px; }
+  .catalog-results .anime-grid { row-gap: 24px; }
 }
 body:has(.catalog-filters[open]) { overflow: hidden; }
 .catalog-filters {
@@ -123,7 +122,7 @@ body:has(.catalog-filters[open]) { overflow: hidden; }
   scrollbar-width: thin;
 }
 .catalog-filters:has([aria-expanded="true"]) { margin-top: min(95px, max(12px, (100dvh - 935px) / 2)); }
-.catalog-filters::backdrop { background: rgb(7 2 31 / .7); backdrop-filter: blur(2px); }
+.catalog-filters::backdrop { background: color-mix(in srgb, var(--background-950) 70%, transparent); backdrop-filter: blur(2px); }
 .catalog-filters header h2 { font-size: var(--h3-size); margin: 0; }
 .catalog-filters header h2 .icon, .more-genres .icon { width: 20px; height: 20px; }
 .catalog-filters header button { padding: 2px; border-radius: var(--radius); }
@@ -183,6 +182,27 @@ body:has(.catalog-filters[open]) { overflow: hidden; }
   .catalog-fields:has([aria-expanded="true"]) .filter-status { padding-bottom: 47px; }
   .catalog-fields:has([aria-expanded="true"]) .filter-status::after { bottom: 23px; left: calc(-100% - 24px); }
 }
+@media (min-width: 565px) and (max-height: 724px) {
+  .catalog-filters { scroll-padding-block-end: 64px; }
+}
+@media (min-width: 565px) and (max-height: 955px) {
+  .catalog-filters:has(.more-genres[aria-expanded="true"]) .filter-actions {
+    position: sticky;
+    z-index: 1;
+    bottom: -20px;
+    padding-block: 8px;
+    background: var(--background-800);
+  }
+}
+@media (min-width: 565px) and (max-height: 724px) {
+  .catalog-filters .filter-actions {
+    position: sticky;
+    z-index: 1;
+    bottom: -20px;
+    padding-block: 8px;
+    background: var(--background-800);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .catalog-filters[open] { animation: show-filters .25s ease-out; }
   .catalog-fields .extra-genre { animation: show-filters .2s ease-out; }
@@ -223,7 +243,6 @@ body:has(.catalog-filters[open]) { overflow: hidden; }
 .genres-toolbar input { margin-left: auto; width: 356px; font: 600 var(--body-size)/20px var(--font-heading); }
 .genres-toolbar button { padding-inline: 15px; }
 .genres-toolbar button:last-of-type { min-width: 152px; }
-.genres-toolbar .primary { min-height: 40px; }
 .genres-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .genre-card { min-width: 0; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--light-500); }
 .genre-card:hover { background: var(--background-700); }
@@ -253,7 +272,7 @@ body:has(.catalog-filters[open]) { overflow: hidden; }
   .genre-card:is(:hover, :focus-visible) { border-color: var(--brand-300); }
   .genre-card:is(:hover, :focus-visible) img:not(.icon) { transform: scale(1.055); }
   .genre-card:is(:hover, :focus-visible) .icon { transform: translateX(4px); }
-  .game-teaser:is(:hover, :focus-within) .sound-wave i {
+  .home-game .sound-wave i {
     transform-origin: bottom;
     animation: sound-beat .68s var(--beat-delay, 0s) ease-in-out infinite alternate;
   }

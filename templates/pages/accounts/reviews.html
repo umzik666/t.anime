@@ -1,6 +1,6 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading"><h1>Мои отзывы</h1></header>
+<header class="account-heading"><h1>Мои отзывы</h1><p class="muted">Ваши отзывы и оценки аниме.</p></header>
 <div class="account-stats">
   {% include "components/account_stat.html" with label="Отзывы" value=stats.review_count icon="icons/chatbubble.svg" %}
   {% include "components/account_stat.html" with label="Средняя оценка" value=stats.average|default_if_none:"—"|floatformat:"1" icon="icons/star.svg" %}
@@ -25,7 +25,7 @@
     <p class="account-review-text">{{ entry.text|linebreaksbr }}</p>
     <div class="row spread wrap">
       <span class="muted">{{ entry.created_at|date:request.user.preferences.date_format }} · {{ entry.like_count }} лайков · {{ entry.comment_count }} ответов</span>
-      <div class="row"><a class="btn secondary compact" href="{% url 'reviews:edit' entry.pk %}">Редактировать</a><a class="btn danger compact" href="{% url 'reviews:delete' entry.pk %}">Удалить</a></div>
+      <div class="row wrap"><a class="btn secondary compact" href="{{ entry.anime.get_absolute_url }}#review-{{ entry.pk }}">{% include "components/icon.html" with path="icons/arrow-forward.svg" %}К аниме</a><a class="btn secondary compact" href="{% url 'reviews:edit' entry.pk %}">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a><a class="btn text compact" href="{% url 'reviews:delete' entry.pk %}">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</a></div>
     </div>
   </div>
 </article>

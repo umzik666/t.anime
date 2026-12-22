@@ -1,6 +1,6 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading"><h1>{% if devices %}Устройства и история входов{% else %}Безопасность{% endif %}</h1><p class="muted">Управление доступом, двухфакторной аутентификацией и активными сеансами.</p></header>
+<header class="account-heading"><h1>{% if devices %}Устройства и история входов{% else %}Безопасность{% endif %}</h1><p class="muted">Настройте вход и проверьте, на каких устройствах открыт аккаунт.</p></header>
 <nav class="row account-tabs" aria-label="Безопасность">
   <a class="btn {% if devices %}secondary{% else %}primary{% endif %}" href="{% url 'accounts:security' %}">Обзор безопасности</a>
   <a class="btn {% if devices %}primary{% else %}secondary{% endif %}" href="{% url 'accounts:devices' %}">Устройства и входы</a>
@@ -22,23 +22,56 @@
     <div>{% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:password_change' %}">Сменить пароль</a>{% else %}<a class="btn secondary" href="{% url 'accounts:password_reset' %}">Установить пароль</a>{% endif %}</div>
   </section>
 </div>
-<section class="surface account-box stack">
-  <div class="row spread">
-    <h2>Активные сеансы</h2>
-    {% if sessions|length > 1 %}<form method="post" action="{% url 'accounts:revoke_sessions' %}">{% csrf_token %}<button class="btn secondary compact" type="submit">Завершить остальные сеансы</button></form>{% endif %}
+<section class="account-box stack account-sessions">
+  <div class="row spread wrap account-sessions-heading">
+    <div>
+      <h2>Активные сессии и подключенные устройства</h2>
+      <p class="muted small">Активные сеансы</p>
+    </div>
+    {% if sessions|length > 1 %}<button class="btn secondary" type="button" data-open-dialog="revoke-other-sessions">Завершить все остальные сеансы</button>{% endif %}
   </div>
   {% if sessions %}
   <table class="account-table">
-    <thead><tr><th>Браузер / клиент</th><th>IP-адрес</th><th>Начало сеанса</th><th>Действие</th></tr></thead>
+    <thead>
+      <tr><th scope="col">Браузер / клиент</th><th scope="col">IP-адрес</th><th scope="col">Начало сеанса</th><th scope="col" class="account-session-status">Статус</th><th scope="col" class="account-session-action">Действие</th></tr>
+    </thead>
     <tbody>
-      {% for session in sessions %}<tr><td class="account-agent">{{ session.user_agent|default:"Неизвестное устройство" }}</td><td>{{ session.ip_address|default:"—" }}</td><td>{{ session.created_at|date:request.user.preferences.date_format }}</td><td>
-        {% if session.session_id == request.session.session_key %}<span class="badge">Текущий</span>
-        {% else %}<form method="post" action="{% url 'accounts:revoke_session' session.pk %}">{% csrf_token %}<button class="btn text compact" type="submit">Завершить</button></form>{% endif %}
-      </td></tr>{% endfor %}
+      {% for session in sessions %}
+        <tr>
+          <td class="account-agent">{{ session.user_agent|default:"Неизвестное устройство" }}</td>
+          <td>{{ session.ip_address|default:"—" }}</td>
+          <td>{{ session.created_at|date:request.user.preferences.date_format }}</td>
+          <td class="account-session-status">
+            {% if session.session_id == request.session.session_key %}
+              <span class="badge account-session-current">Текущий<br>сеанс</span>
+            {% else %}<span class="badge">Активен</span>{% endif %}
+          </td>
+          <td class="account-session-action">
+            {% if session.session_id == request.session.session_key %}—
+            {% else %}
+              <form method="post" action="{% url 'accounts:revoke_session' session.pk %}">
+                {% csrf_token %}<button class="btn secondary" type="submit">Завершить</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
     </tbody>
   </table>
   {% else %}<p class="muted">В списке пока нет активных сеансов.</p>{% endif %}
 </section>
+{% if sessions|length > 1 %}
+<dialog class="modal account-confirm-dialog" id="revoke-other-sessions" aria-labelledby="revoke-other-title" aria-describedby="revoke-other-description">
+  <button class="modal-close" type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
+  <h2 id="revoke-other-title">Завершить остальные сеансы?</h2>
+  <p id="revoke-other-description">На других устройствах потребуется войти снова. Текущий сеанс останется активным.</p>
+  <form method="post" action="{% url 'accounts:revoke_sessions' %}" class="row wrap account-confirm-actions">
+    {% csrf_token %}
+    <button class="btn secondary" type="button" data-close-dialog autofocus>Отмена</button>
+    <button class="btn danger" type="submit">Завершить сеансы</button>
+  </form>
+</dialog>
+{% endif %}
 {% if devices %}
 <section class="surface account-box stack">
   <h2>История входов</h2>
@@ -48,7 +81,7 @@
   </table>
 </section>
 {% endif %}
-<section class="surface account-box row spread">
+<section class="surface account-box row spread account-email-row">
   <div><h2>Электронная почта</h2><p class="muted account-email">{{ request.user.email }}</p></div>
   {% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:email_change' %}">Изменить адрес</a>{% endif %}
 </section>

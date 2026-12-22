@@ -1,16 +1,13 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading row spread"><h1>Избранное</h1><span class="badge">{{ page_obj.paginator.count }} аниме</span></header>
-<form class="surface account-box stack" method="get">
-  <div class="row spread"><h2>Управление списком</h2><a class="btn secondary compact" href="{% url 'accounts:export_favorites' %}">{% include "components/icon.html" with path="icons/download.svg" %} Экспорт CSV</a></div>
-  <div class="account-filter">
+<header class="account-heading row"><h1>Избранное</h1><span class="badge">{{ page_obj.paginator.count }} аниме</span></header>
+<form class="surface account-box account-filter" method="get" aria-label="Фильтры избранного">
     <input name="q" aria-label="Поиск по избранному" placeholder="Поиск по избранному…" value="{{ q }}">
     <select name="type" aria-label="Тип аниме"><option value="">Все типы</option>{% for value,label in types %}<option value="{{ value }}"{% if kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
     <select name="sort" aria-label="Сортировка">
       <option value="recent">По дате добавления</option><option value="title"{% if sort == 'title' %} selected{% endif %}>По названию</option><option value="rating"{% if sort == 'rating' %} selected{% endif %}>По рейтингу</option>
     </select>
     <button class="btn secondary" type="submit">Найти</button>
-  </div>
 </form>
 {% if page_obj %}
   <div class="anime-grid account-anime-grid">
@@ -24,6 +21,12 @@
   {% include "components/pagination.html" %}
 {% else %}
   {% url 'anime:catalog' as catalog_url %}
-  {% include "components/empty_state.html" with heading="Аниме не найдено" text="Измените фильтры или добавьте аниме из каталога." action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/bookmark.svg" %}
+  <div class="account-library-empty">
+    {% if q or kind %}
+      {% include "components/empty_state.html" with heading="Ничего не найдено" text="Измените запрос или сбросьте фильтры." %}
+    {% else %}
+      {% include "components/empty_state.html" with heading="В избранном пока пусто" text="Сохраняйте любимые аниме, чтобы быстро находить их здесь." action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/heart.svg" %}
+    {% endif %}
+  </div>
 {% endif %}
 {% endblock %}

@@ -70,7 +70,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const pulse = (element) => {
     if (!reduced.matches) element.animate(
-      [{ transform: "scale(1.15)", color: "#dcc36c" }, { transform: "scale(1)" }],
+      [{ transform: "scale(1.15)", color: "var(--gold-300)" }, { transform: "scale(1)" }],
       { duration: 380, easing: "ease-out" }
     );
   };
@@ -202,7 +202,7 @@
     if (submitted) return event.preventDefault();
     if (performance.now() < deadline && !answer.value.trim() && event.submitter?.name !== "skip") {
       event.preventDefault();
-      help.textContent = "Сначала введите название аниме. Попытка сохранена.";
+      help.textContent = "Введите название аниме.";
       help.classList.add("quiz-error");
       answer.setAttribute("aria-invalid", "true");
       answer.focus();

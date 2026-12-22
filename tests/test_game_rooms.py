@@ -57,17 +57,18 @@ class GameRoomTests(TestCase):
     def test_code_validation_capacity_and_duplicate_account(self):
         stranger = Client()
         for code in ("123", "abcdef", "000000"):
-            self.post(stranger, "start", mode="join", code=code)
+            response = self.post(stranger, "start", mode="join", code=code)
             self.assertNotIn("quiz_run", stranger.session)
-        self.assertContains(stranger.get(reverse("minigames:index")), "Комната не найдена")
+            self.assertRedirects(response, reverse("minigames:index") + "?friends=1", fetch_redirect_response=False)
+        self.assertContains(stranger.get(response.url), "Комната не найдена")
         for client in (Client(), Client()):
             client.force_login(self.user)
             self.post(client, "start", mode="join", code=self.room.code)
         self.assertEqual(self.room.runs.count(), 3)
         for _ in range(7):
             self.post(Client(), "start", mode="join", code=self.room.code)
-        self.post(stranger, "start", mode="join", code=self.room.code)
-        self.assertContains(stranger.get(reverse("minigames:index")), "Все места заняты")
+        response = self.post(stranger, "start", mode="join", code=self.room.code)
+        self.assertContains(stranger.get(response.url), "Все места заняты")
         self.assertEqual(self.room.runs.count(), 10)
         self.assertEqual(len({p["name"] for p in self.status(self.host)["players"]}), 10)
 

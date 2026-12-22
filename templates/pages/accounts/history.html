@@ -1,28 +1,66 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading row spread">
-  <div><h1>{{ title }}</h1><p class="muted">{% if nav == 'continue' or account_nav == 'continue' %}Вернитесь к серии с сохранённого момента.{% else %}Синхронизированная история просмотра серий на всех устройствах.{% endif %}</p></div>
-  {% if account_nav == 'history' and summary.count %}<button type="button" class="btn danger compact" data-open-dialog="history-clear">Очистить историю</button>{% endif %}
-</header>
 {% if account_nav == 'history' %}
-<div class="account-stats">
-  {% include "components/account_stat.html" with label="Записей" value=summary.count icon="icons/list.svg" %}
-  {% include "components/account_stat.html" with label="Минут просмотра" value=summary.minutes icon="icons/time.svg" %}
-  {% include "components/account_stat.html" with label="В процессе" value=summary.active icon="icons/play.svg" %}
-  {% include "components/account_stat.html" with label="Завершено" value=summary.completed icon="icons/checkmark.svg" %}
-</div>
+<section class="surface account-box stack account-summary">
+  <header class="account-heading row spread">
+    <div><h1>{{ title }}</h1><p class="muted">Синхронизированная история просмотра серий на всех устройствах.</p></div>
+    {% if summary.count %}<button type="button" class="btn danger compact" data-open-dialog="history-clear">{% include "components/icon.html" with path="icons/trash.svg" %}Очистить историю</button>{% endif %}
+  </header>
+  <div class="account-stats">
+    {% include "components/account_stat.html" with label="Всего записей" value=summary.count %}
+    {% include "components/account_stat.html" with label="Минут просмотра" value=summary.minutes %}
+    {% include "components/account_stat.html" with label="В процессе" value=summary.active %}
+    {% include "components/account_stat.html" with label="Завершено" value=summary.completed %}
+  </div>
+</section>
+{% else %}
+<header class="account-heading"><h1>{{ title }}</h1><p class="muted">Вернитесь к серии с сохранённого момента.</p></header>
 {% endif %}
-<form class="surface account-box account-filter" method="get">
-  <input name="q" aria-label="Поиск по истории" placeholder="Поиск по истории…" value="{{ q }}">
-  <select name="period" aria-label="Период">
-    <option value="">За всё время</option><option value="7"{% if period == '7' %} selected{% endif %}>За неделю</option>
-    <option value="30"{% if period == '30' %} selected{% endif %}>За месяц</option><option value="90"{% if period == '90' %} selected{% endif %}>За 3 месяца</option>
-  </select>
-  {% if account_nav == 'history' %}<select name="state" aria-label="Статус серии"><option value="">Все</option><option value="active"{% if state == 'active' %} selected{% endif %}>В процессе</option><option value="done"{% if state == 'done' %} selected{% endif %}>Завершено</option></select>{% endif %}
-  <button class="btn secondary" type="submit">Найти</button>
+<form class="surface account-box account-history-filters" method="get">
+  <div class="account-filter">
+    <input name="q" aria-label="Поиск по истории" placeholder="Поиск по истории…" value="{{ q }}">
+    <button class="btn secondary compact" type="submit"{% if account_nav == 'history' %} name="state" value="{{ state }}"{% endif %}>Найти</button>
+  </div>
+  <div class="row wrap spread">
+    <select name="period" aria-label="Период">
+      <option value="">За всё время</option><option value="7"{% if period == '7' %} selected{% endif %}>За неделю</option>
+      <option value="30"{% if period == '30' %} selected{% endif %}>За месяц</option><option value="90"{% if period == '90' %} selected{% endif %}>За 3 месяца</option>
+    </select>
+    {% if account_nav == 'history' %}
+      <div class="row wrap account-history-state" role="group" aria-label="Статус серии">
+        <button class="btn compact {% if state %}secondary{% else %}primary{% endif %}" type="submit" name="state" value="" aria-pressed="{% if state %}false{% else %}true{% endif %}">Все</button>
+        <button class="btn compact {% if state == 'done' %}primary{% else %}secondary{% endif %}" type="submit" name="state" value="done" aria-pressed="{% if state == 'done' %}true{% else %}false{% endif %}">Завершено</button>
+        <button class="btn compact {% if state == 'active' %}primary{% else %}secondary{% endif %}" type="submit" name="state" value="active" aria-pressed="{% if state == 'active' %}true{% else %}false{% endif %}">В процессе</button>
+      </div>
+    {% endif %}
+  </div>
 </form>
-{% for entry in page_obj %}{% include "components/account_progress.html" with show_time=True allow_remove=True %}
-{% empty %}{% include "components/empty_state.html" with heading="Записей пока нет" text="Серии появятся после начала просмотра." icon_path="icons/time.svg" %}{% endfor %}
+{% if page_obj %}
+  {% if account_nav == 'history' %}
+    {% regroup page_obj.object_list by updated_at|date:request.user.preferences.date_format as watch_days %}
+    {% for day in watch_days %}
+      <section class="stack account-history-day">
+        <h2 class="account-history-day-title">{{ day.grouper }}</h2>
+        <div class="account-progress-list">
+          {% for entry in day.list %}{% include "components/account_progress.html" with show_time=True group_by_day=True allow_remove=True %}{% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  {% else %}
+    <div class="account-progress-list">
+      {% for entry in page_obj %}{% include "components/account_progress.html" with show_time=True allow_remove=True %}{% endfor %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="account-library-empty">
+    {% if q or period or state %}
+      {% include "components/empty_state.html" with heading="Ничего не найдено" text="Измените запрос или сбросьте фильтры." %}
+    {% else %}
+      {% url 'anime:catalog' as catalog_url %}
+      {% include "components/empty_state.html" with heading="Записей пока нет" text="Серии появятся здесь после начала просмотра." icon_path="icons/time.svg" action_url=catalog_url action_label="Перейти в каталог" %}
+    {% endif %}
+  </div>
+{% endif %}
 {% include "components/pagination.html" %}
 {% if account_nav == 'history' and summary.count %}
 <dialog class="modal" id="history-clear" aria-labelledby="history-clear-title">

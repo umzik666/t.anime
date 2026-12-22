@@ -24,7 +24,7 @@
     <div class="row spread search-result-bottom">
       <p class="small">{{ item.get_status_display }}{% if item.status == "finished" and item.episodes_count and item.kind == "tv" %} / <span>{{ item.episodes_count }} из {{ item.episodes_count }}</span>{% elif item.kind == "movie" %} / <span>Фильм</span>{% endif %}</p>
       <div class="row">
-        <a class="btn secondary icon-button" href="{% url 'collections:add' item.slug %}" aria-label="В закладки">{% include "components/icon.html" with path="icons/ui/bookmark.svg" %}</a>
+        <a class="btn secondary icon-button" href="{% url 'collections:add' item.slug %}" aria-label="Добавить в коллекцию: {{ item.title }}" title="Добавить в коллекцию">{% include "components/icon.html" with path="icons/ui/bookmark.svg" %}</a>
         <a class="btn primary" href="{{ item.get_absolute_url }}">{% include "components/icon.html" with path="icons/ui/details.svg" %} Подробнее</a>
       </div>
     </div>

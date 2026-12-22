@@ -2,7 +2,7 @@
 {% load static display %}
 {% block title %}{{ anime.title }} — T.Anime{% endblock %}
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}?v=3">
   <link rel="stylesheet" href="{% static 'css/pages/player.css' %}">
 {% endblock %}
 {% block extra_js %}<script src="{% static 'js/player.js' %}" defer></script><script src="{% static 'js/detail.js' %}" defer></script>{% endblock %}
@@ -43,15 +43,15 @@
         {% endif %}
         {% url 'accounts:login' as login_url %}
         {% if request.user.is_authenticated %}
-          <form method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
+          <form class="detail-favorite" method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
             <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
             <button class="btn secondary" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% if is_favorite %}{% include "components/icon.html" with path="icons/ui/heart-active.svg" %}{% else %}{% include "components/icon.html" with path="icons/ui/heart.svg" %}{% endif %}{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</button>
           </form>
         {% else %}
-          <a class="btn secondary" href="{{ login_url }}?next={{ request.path|urlencode }}">{% include "components/icon.html" with path="icons/ui/heart.svg" %} В избранное</a>
+          <a class="btn secondary detail-favorite" href="{{ login_url }}?next={{ request.path|urlencode }}">{% include "components/icon.html" with path="icons/ui/heart.svg" %} В избранное</a>
         {% endif %}
-        <a class="btn secondary" href="#write-review">{% include "components/icon.html" with path="icons/ui/rate.svg" %} Оценить</a>
-        <a class="btn secondary" href="{% url 'collections:add' anime.slug %}">+ В коллекцию</a>
+        <a class="btn secondary detail-rate" href="#write-review">{% include "components/icon.html" with path="icons/ui/rate.svg" %} Оценить</a>
+        <a class="btn secondary detail-collection" href="{% url 'collections:add' anime.slug %}">+ В коллекцию</a>
       </div>
       <section class="surface anime-specs">
         <h2>Съёмочная команда и релиз</h2>

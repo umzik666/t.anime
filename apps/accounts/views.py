@@ -1,5 +1,4 @@
 import base64
-import csv
 import io
 from datetime import timedelta
 
@@ -12,7 +11,6 @@ from django.contrib.sessions.models import Session
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -171,23 +169,6 @@ def favorites(request):
     page = Paginator(favorites_qs.order_by(*order.get(sort, order["recent"])), 12).get_page(request.GET.get("page"))
     return account_page(request, "favorites", title="Избранное", nav="favorites", page_obj=page, q=q, sort=sort,
                         kind=kind, types=Anime.Kind.choices)
-
-
-@login_required
-@require_GET
-def export_favorites(request):
-    response = HttpResponse("\ufeff", content_type="text/csv; charset=utf-8", headers={
-        "Content-Disposition": 'attachment; filename="tanime-favorites.csv"',
-    })
-    writer = csv.writer(response)
-    writer.writerow(["Название", "Год", "Тип", "Рейтинг"])
-    for favorite in request.user.favorites.select_related("anime").iterator():
-        anime = favorite.anime
-        title = anime.title
-        if title.lstrip().startswith(("=", "+", "-", "@")):
-            title = "'" + title
-        writer.writerow([title, anime.year, anime.get_kind_display(), anime.rating])
-    return response
 
 
 @login_required

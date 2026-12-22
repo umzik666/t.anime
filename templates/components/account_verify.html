@@ -7,7 +7,7 @@
     <p>{{ subtitle }}</p>
   </div>
   {% if recipient %}
-    <p class="auth-recipient">{{ recipient }}<span aria-hidden="true">•</span><a href="{{ back }}">Изменить адрес</a></p>
+    <p class="auth-recipient"><span class="auth-email">{{ recipient }}</span><span class="auth-recipient-actions"><span aria-hidden="true">•</span><a href="{{ back }}">Изменить адрес</a></span></p>
   {% endif %}
   <form method="post" class="auth-form">
     {% csrf_token %}

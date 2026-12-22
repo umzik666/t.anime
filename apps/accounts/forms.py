@@ -173,7 +173,11 @@ class ProfileForm(forms.ModelForm):
 
 class SettingsForm(forms.ModelForm):
     preferred_formats = forms.MultipleChoiceField(
-        label="Интересующие форматы", choices=UserSettings.PreferredFormat.choices,
+        label="Форматы аниме", choices=[
+            (UserSettings.PreferredFormat.TV, "ТВ-сериалы"),
+            (UserSettings.PreferredFormat.MOVIE, "Фильмы"),
+            (UserSettings.PreferredFormat.EXTRA, "Спешлы, OVA и ONA"),
+        ],
         widget=forms.CheckboxSelectMultiple, required=False,
     )
 

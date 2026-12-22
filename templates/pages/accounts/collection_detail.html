@@ -1,6 +1,6 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading stack">
+<header class="account-heading stack account-collection-heading">
   {% if owner %}<a class="muted" href="{% url 'collections:index' %}">← Мои списки</a>{% endif %}
   <div class="row spread"><h1>{{ anime_list.name }}</h1><span class="badge">{% if anime_list.is_public %}Публичный список{% else %}Приватный список{% endif %}</span></div>
   {% if anime_list.description %}<p class="muted">{{ anime_list.description }}</p>{% endif %}
@@ -19,7 +19,9 @@
   {% include "components/pagination.html" %}
 {% else %}
   {% url 'anime:catalog' as catalog_url %}
-  {% include "components/empty_state.html" with heading="Список пока пуст" action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/folder.svg" %}
+  <div class="account-library-empty">
+    {% include "components/empty_state.html" with heading="Список пока пуст" action_url=catalog_url action_label="Перейти в каталог" icon_path="icons/folder-open.svg" %}
+  </div>
 {% endif %}
 {% if owner %}
 <dialog class="modal" id="delete-list" aria-labelledby="delete-list-title">

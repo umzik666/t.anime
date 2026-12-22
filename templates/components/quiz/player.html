@@ -41,7 +41,7 @@
     {% include "components/quiz/run_fields.html" %}
     <label for="quiz-title" id="answer-help"{% if question and quiz_error %} class="quiz-error"{% endif %} aria-live="polite">{% if question and quiz_error %}{{ quiz_error }}{% else %}Введите название аниме и нажмите Enter{% endif %}</label>
     <div class="row">
-      <input id="quiz-title" name="manual_answer" type="text" placeholder="Название аниме…" maxlength="{{ answer_max_length }}" autocomplete="off" spellcheck="false" required>
+      <input id="quiz-title" name="manual_answer" type="text" placeholder="Название аниме…" maxlength="{{ answer_max_length }}" autocomplete="off" spellcheck="false" required{% if question and quiz_error %} aria-invalid="true"{% endif %}>
       <button class="btn" type="submit">Ответить</button>
     </div>
     {% if question and not room %}<button class="quiz-skip" name="skip" value="1" formnovalidate>Пропустить</button>{% endif %}

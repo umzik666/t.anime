@@ -1,25 +1,30 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading row spread">
-  <h1>{{ title }}</h1>
-  <a class="btn secondary compact" href="{% url 'accounts:public_profile' request.user.username %}">Как видят другие</a>
+<header class="account-heading row spread wrap profile-edit-heading">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="muted small">Измените фото, имя и настройки приватности профиля.</p>
+  </div>
+  <a class="btn secondary compact profile-preview" href="{% url 'accounts:public_profile' request.user.username %}">{% include "components/icon.html" with path="icons/eye.svg" %}Предпросмотр</a>
 </header>
 <div class="account-profile-edit">
   <aside class="stack">
-    <section class="surface account-box stack">
+    <section class="surface account-box stack profile-avatar-panel">
       <h2>Аватар</h2>
       {% include "components/account_avatar.html" with avatar_profile=request.user.profile size="edit" %}
-      <p class="muted" id="{{ form.avatar.auto_id }}_helptext">{{ form.avatar.help_text }}</p>
-      <label class="btn secondary profile-avatar-upload">
-        {{ form.avatar }}
-        {% include "components/icon.html" with path="icons/cloud-upload.svg" %}
-        <span>Изменить аватар</span>
-      </label>
-      <p class="muted small" data-profile-avatar-filename role="status"></p>
-      {{ form.avatar.errors }}
-      {% if request.user.profile.avatar %}
-      <form method="post" action="{% url 'accounts:remove_avatar' %}">{% csrf_token %}<button class="btn danger" type="submit">Удалить</button></form>
-      {% endif %}
+      <div class="profile-avatar-actions">
+        <label class="btn primary profile-avatar-upload">
+          {{ form.avatar }}
+          {% include "components/icon.html" with path="icons/cloud-upload.svg" %}
+          <span>Изменить аватар</span>
+        </label>
+        {% if request.user.profile.avatar %}
+        <form method="post" action="{% url 'accounts:remove_avatar' %}">{% csrf_token %}<button class="btn danger" type="submit" aria-label="Удалить аватар">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</button></form>
+        {% endif %}
+        <p class="muted small" data-profile-avatar-filename role="status"></p>
+        {{ form.avatar.errors }}
+      </div>
+      <p class="muted small profile-avatar-hint" id="{{ form.avatar.auto_id }}_helptext">JPG, PNG или WebP, до 2 МБ.</p>
     </section>
     <section class="surface account-box stack">
       <h2>Данные аккаунта</h2>
@@ -48,7 +53,13 @@
         {% include "components/account_field.html" %}
       {% endif %}
     {% endfor %}
-    <div class="row"><button class="btn primary" type="submit">Сохранить изменения</button><a class="btn secondary" href="{% url 'accounts:dashboard' %}">Отмена</a></div>
   </form>
+</div>
+<div class="surface account-box row spread wrap profile-save-bar">
+  <p class="muted small">Изменения вступят в силу после сохранения.</p>
+  <div class="row wrap profile-save-actions">
+    <a class="btn secondary" href="{% url 'accounts:dashboard' %}">Отмена</a>
+    <button class="btn primary" type="submit" form="profile-form" aria-label="Сохранить изменения">{% include "components/icon.html" with path="icons/save.svg" %}Сохранить</button>
+  </div>
 </div>
 {% endblock %}

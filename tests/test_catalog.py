@@ -110,14 +110,12 @@ class CatalogTests(TestCase):
         self.client.post(url, {"action": "remove"})
         self.assertFalse(Favorite.objects.exists())
 
-    def test_export_includes_only_the_users_favorites(self):
-        url = reverse("accounts:export_favorites")
-        self.assertEqual(self.client.get(url).status_code, 302)
+    def test_favorites_page_lists_only_the_users_favorites(self):
         Favorite.objects.create(user=self.user, anime=self.anime)
         other_user = get_user_model().objects.create_user(username="another", email="another@example.invalid")
         Favorite.objects.create(user=other_user, anime=self.other)
         self.client.force_login(self.user)
-        response = self.client.get(url)
-        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        response = self.client.get(reverse("accounts:favorites"))
         self.assertContains(response, self.anime.title)
         self.assertNotContains(response, self.other.title)
+        self.assertEqual(self.client.get("/account/favorites/export/").status_code, 404)

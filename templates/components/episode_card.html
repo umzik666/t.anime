@@ -3,7 +3,10 @@
     <span class="episode-card-index">
       {% if item.pk == current_episode.pk %}{% include "components/icon.html" with path="icons/ui/playing.svg" %}{% else %}{{ item.number }}{% endif %}
     </span>
-    <span class="episode-card-title">{{ item.number }}. {% if item.pk == current_episode.pk and item.title|slice:":5" != "Серия" %}Серия {{ item.number }}: {% endif %}{{ item.title }}<small class="muted">Хронометраж: {{ item.duration_display }}</small></span>
+    <span class="episode-card-title">
+      {% if not item.title %}Серия {{ item.number }}{% elif item.pk == current_episode.pk and item.title|slice:":6" != "Серия " %}Серия {{ item.number }}: {{ item.title }}{% else %}{{ item.title }}{% endif %}
+      <small class="muted">Хронометраж: {{ item.duration_display }}</small>
+    </span>
     {% if item.pk == current_episode.pk %}
       <span class="badge">Сейчас</span>
       <span class="episode-card-progress" data-episode-progress></span>

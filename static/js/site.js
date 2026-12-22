@@ -1,3 +1,18 @@
+function dialogBackdropAt(event) {
+  const dialog = event.target;
+  if (!(dialog instanceof HTMLDialogElement && dialog.matches(":modal"))) return null;
+  const { top, right, bottom, left } = dialog.getBoundingClientRect();
+  const outside = event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  return outside ? dialog : null;
+}
+
+let pressedBackdrop = null;
+document.addEventListener("pointerdown", (event) => {
+  pressedBackdrop = event.isPrimary && event.button === 0 ? dialogBackdropAt(event) : null;
+});
+
+document.addEventListener("pointercancel", () => { pressedBackdrop = null; });
+
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-close-dialog]")) event.target.closest("dialog")?.close();
 
@@ -7,12 +22,9 @@ document.addEventListener("click", (event) => {
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
   }
 
-  if (event.target instanceof HTMLDialogElement && event.target.open) {
-    const { top, right, bottom, left } = event.target.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-      event.target.close();
-    }
-  }
+  const backdrop = pressedBackdrop;
+  pressedBackdrop = null;
+  if (backdrop && backdrop === dialogBackdropAt(event)) backdrop.close();
 
   document.querySelectorAll("details.dropdown[open]").forEach((dropdown) => {
     if (!dropdown.contains(event.target)) dropdown.open = false;

@@ -12,12 +12,12 @@
   </div>
   <article class="auth-user">
     {% include "components/account_avatar.html" with avatar_profile=request.user.profile %}
-    <div><strong>{{ request.user.username }}</strong>{{ request.user.email }}</div>
-    <span class="auth-verified">{% include "components/icon.html" with path="icons/checkmark.svg" %} Верифицирован</span>
+    <div><strong>{{ request.user.username }}</strong><span class="auth-email">{{ request.user.email }}</span></div>
+    <span class="auth-verified">{% include "components/icon.html" with path="icons/checkmark.svg" %} Почта подтверждена</span>
   </article>
   <aside class="auth-next">
     {% include "components/icon.html" with path="icons/options.svg" %}
-    <div><span>Следующий шаг</span><span>Рекомендуем сразу выбрать любимые жанры для персонализации ленты.</span></div>
+    <div><span>Следующий шаг</span><span>Выберите любимые жанры в настройках профиля.</span></div>
     <a href="{% url 'accounts:profile' %}">Настроить</a>
   </aside>
   <div class="auth-actions">

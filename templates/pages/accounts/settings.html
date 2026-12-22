@@ -1,43 +1,72 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading"><h1>Настройки</h1></header>
+<header class="surface account-box account-heading">
+  <h1>Настройки</h1>
+  <p class="muted">Выберите язык, качество видео и доступ к вашему профилю.</p>
+</header>
 <form method="post" class="stack">
   {% csrf_token %}{{ form.non_field_errors }}{{ privacy_form.non_field_errors }}
   <section class="surface account-box stack">
-    <h2>Язык и время</h2>
-    <label class="account-setting-row"><span>{{ form.language.label }}<small>Меняется только язык системных сообщений.</small></span>{{ form.language }}</label>{{ form.language.errors }}
-    <label class="account-setting-row"><span>{{ form.date_format.label }}</span>{{ form.date_format }}</label>{{ form.date_format.errors }}
-    <label class="account-setting-row"><span>{{ form.timezone.label }}</span>{{ form.timezone }}</label>{{ form.timezone.errors }}
-  </section>
-  <section class="surface account-box stack">
-    <h2>Воспроизведение</h2>
-    <label class="account-setting-row"><span>{{ form.video_quality.label }}<small>Плеер выберет это качество, если оно доступно.</small></span>{{ form.video_quality }}</label>{{ form.video_quality.errors }}
-    <label class="account-setting-row">{{ form.audio_track.label }}{{ form.audio_track }}</label>{{ form.audio_track.errors }}
-    <label class="account-setting-row">{{ form.autoplay.label }}{{ form.autoplay }}</label>{{ form.autoplay.errors }}
-    <label class="account-setting-row">{{ form.skip_segments.label }}{{ form.skip_segments }}</label>{{ form.skip_segments.errors }}
-    <label class="account-setting-row">{{ form.resume_playback.label }}{{ form.resume_playback }}</label>{{ form.resume_playback.errors }}
-    <label class="account-setting-row">{{ form.default_speed.label }}{{ form.default_speed }}</label>{{ form.default_speed.errors }}
+    <h2>Основные настройки</h2>
+    <div class="settings-locale-grid">
+      <div class="field">{{ form.language.label_tag }}{{ form.language }}<small class="muted">Только для системных сообщений.</small>{{ form.language.errors }}</div>
+      <div class="field">{{ form.date_format.label_tag }}{{ form.date_format }}{{ form.date_format.errors }}</div>
+      <div class="field">{{ form.timezone.label_tag }}{{ form.timezone }}{{ form.timezone.errors }}</div>
+    </div>
+    <div class="settings-split-grid settings-playback">
+      <div class="stack">
+        <div class="field">{{ form.video_quality.label_tag }}{{ form.video_quality }}<small class="muted">Плеер использует это качество, если оно доступно.</small>{{ form.video_quality.errors }}</div>
+        <div class="field">{{ form.audio_track.label_tag }}{{ form.audio_track }}{{ form.audio_track.errors }}</div>
+        <div class="field">{{ form.default_speed.label_tag }}{{ form.default_speed }}{{ form.default_speed.errors }}</div>
+      </div>
+      <div class="stack">
+        <label class="account-setting-row">{{ form.autoplay.label }}{{ form.autoplay }}</label>{{ form.autoplay.errors }}
+        <label class="account-setting-row">{{ form.skip_segments.label }}{{ form.skip_segments }}</label>{{ form.skip_segments.errors }}
+        <label class="account-setting-row">{{ form.resume_playback.label }}{{ form.resume_playback }}</label>{{ form.resume_playback.errors }}
+      </div>
+    </div>
   </section>
   <section class="surface account-box stack">
     <h2>Приватность профиля</h2>
     <label class="account-setting-row"><span>Публичный профиль<small>Выберите ниже, что увидят другие.</small></span>{{ privacy_form.public }}</label>{{ privacy_form.public.errors }}
-    <label class="account-setting-row">{{ form.show_favorites.label }}{{ form.show_favorites }}</label>{{ form.show_favorites.errors }}
-    <label class="account-setting-row">{{ form.show_watch_history.label }}{{ form.show_watch_history }}</label>{{ form.show_watch_history.errors }}
-    <label class="account-setting-row">{{ form.show_reviews.label }}{{ form.show_reviews }}</label>{{ form.show_reviews.errors }}
-    <label class="account-setting-row">{{ privacy_form.show_online.label }}{{ privacy_form.show_online }}</label>{{ privacy_form.show_online.errors }}
+    <div class="settings-split-grid">
+      <div><label class="account-setting-row">{{ form.show_favorites.label }}{{ form.show_favorites }}</label>{{ form.show_favorites.errors }}</div>
+      <div><label class="account-setting-row">{{ form.show_watch_history.label }}{{ form.show_watch_history }}</label>{{ form.show_watch_history.errors }}</div>
+      <div><label class="account-setting-row">{{ form.show_reviews.label }}{{ form.show_reviews }}</label>{{ form.show_reviews.errors }}</div>
+      <div><label class="account-setting-row">{{ privacy_form.show_online.label }}{{ privacy_form.show_online }}</label>{{ privacy_form.show_online.errors }}</div>
+    </div>
   </section>
   <section class="surface account-box stack">
-    <h2>Рекомендации</h2>
-    <fieldset class="settings-choices">
+    <div class="settings-preferences-heading">
+      <h2>Предпочтения просмотра</h2>
+      <p class="muted">Выберите любимые жанры и форматы аниме.</p>
+    </div>
+    <fieldset class="profile-genres"{% if privacy_form.favorite_genres.aria_describedby %} aria-describedby="{{ privacy_form.favorite_genres.aria_describedby }}"{% endif %}>
       <legend>Любимые жанры</legend>
-      {{ privacy_form.favorite_genres }}{{ privacy_form.favorite_genres.errors }}
+      <div class="profile-genre-chips settings-genre-chips">
+        {% for choice in privacy_form.favorite_genres %}
+          <label class="profile-genre-chip">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+      {{ privacy_form.favorite_genres.errors }}
     </fieldset>
     <fieldset class="settings-choices">
       <legend>{{ form.preferred_formats.label }}</legend>
       {{ form.preferred_formats }}{{ form.preferred_formats.errors }}
     </fieldset>
-    <label class="account-setting-row">{{ form.show_spoilers.label }}{{ form.show_spoilers }}</label>{{ form.show_spoilers.errors }}
+    <div>
+      <label class="account-setting-row settings-spoilers">
+        <span>Показывать спойлеры в отзывах<small>Отзывы со спойлерами будут раскрываться автоматически.</small></span>
+        {{ form.show_spoilers }}
+      </label>{{ form.show_spoilers.errors }}
+    </div>
   </section>
-  <div class="row"><button class="btn primary" type="submit">Сохранить настройки</button><a class="btn secondary" href="{% url 'accounts:settings' %}">Сбросить изменения</a></div>
+  <div class="surface account-box row spread wrap settings-save-bar">
+    <p class="muted small">Настройки вступят в силу после сохранения.</p>
+    <div class="row wrap settings-save-actions">
+      <a class="btn secondary" href="{% url 'accounts:settings' %}">Сбросить изменения</a>
+      <button class="btn primary" type="submit">Сохранить настройки</button>
+    </div>
+  </div>
 </form>
 {% endblock %}

@@ -187,7 +187,16 @@ class AccountFlowTests(TestCase):
 
         self.client.post(reverse("accounts:revoke_session", args=[stranger_session.pk]))
         self.assertEqual(stranger.session[SESSION_KEY], str(other.pk))
-        self.client.post(reverse("accounts:revoke_sessions"))
+        revoke_url = reverse("accounts:revoke_sessions")
+        confirm = self.client.get(reverse("accounts:security"))
+        self.assertContains(confirm, 'type="button" data-open-dialog="revoke-other-sessions"')
+        self.assertContains(confirm, f'action="{revoke_url}"', count=1)
+        dialog = confirm.content.decode().split('id="revoke-other-sessions"', 1)[1].split("</dialog>", 1)[0]
+        self.assertIn(f'<form method="post" action="{revoke_url}"', dialog)
+        self.assertIn("data-close-dialog autofocus", dialog)
+        self.assertTrue(Session.objects.filter(pk=second_device.cookies["sessionid"].value).exists())
+
+        self.client.post(revoke_url)
         self.assertFalse(Session.objects.filter(pk=second_device.cookies["sessionid"].value).exists())
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
 

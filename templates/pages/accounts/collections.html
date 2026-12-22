@@ -1,15 +1,17 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading row spread">
-  <div><h1>Мои списки</h1></div>
-  <a class="btn primary" href="{% url 'collections:create' %}">{% include "components/icon.html" with path="icons/add.svg" %}Создать список</a>
-</header>
-<div class="account-stats">
-  {% include "components/account_stat.html" with label="Всего списков" value=counts.total icon="icons/list.svg" %}
-  {% include "components/account_stat.html" with label="Аниме в списках" value=counts.items icon="icons/film.svg" %}
-  {% include "components/account_stat.html" with label="Публичных" value=counts.public icon="icons/person.svg" %}
-  {% include "components/account_stat.html" with label="Приватных" value=counts.private icon="icons/lock-closed.svg" %}
-</div>
+<section class="surface account-box stack account-summary">
+  <header class="account-heading row spread">
+    <div><h1>Мои списки</h1><p class="muted">Собирайте аниме в свои списки и делитесь ими.</p></div>
+    <a class="btn primary" href="{% url 'collections:create' %}">{% include "components/icon.html" with path="icons/add.svg" %}Создать список</a>
+  </header>
+  <div class="account-stats">
+    {% include "components/account_stat.html" with label="Всего списков" value=counts.total %}
+    {% include "components/account_stat.html" with label="Аниме в списках" value=counts.items %}
+    {% include "components/account_stat.html" with label="Публичных" value=counts.public %}
+    {% include "components/account_stat.html" with label="Приватных" value=counts.private %}
+  </div>
+</section>
 <form class="surface account-box account-filter" method="get">
   <input name="q" aria-label="Поиск списков" placeholder="Поиск…" value="{{ q }}">
   <select name="visibility" aria-label="Доступ к списку"><option value="">Все списки</option><option value="public"{% if visibility == 'public' %} selected{% endif %}>Публичные</option><option value="private"{% if visibility == 'private' %} selected{% endif %}>Приватные</option></select>
@@ -17,21 +19,49 @@
   <button class="btn secondary" type="submit">Найти</button>
 </form>
 {% if page_obj %}
-  <div class="account-three">
+  <div class="account-three account-collection-grid">
     {% for list in page_obj %}
-      <article class="surface account-box stack">
-        <div class="row">{% include "components/icon.html" with path="icons/folder.svg" %}<span class="badge">{% if list.is_public %}Публичный{% else %}Приватный{% endif %}</span></div>
-        <h2><a href="{% url 'collections:detail' list.pk %}">{{ list.name }}</a></h2>
+      <article class="surface account-box stack account-collection-card">
+        <div class="row spread wrap">
+          <h2><a href="{% url 'collections:detail' list.pk %}">{{ list.name }}</a></h2>
+          <span class="badge">{% if list.is_public %}Публичный{% else %}Приватный{% endif %}</span>
+        </div>
         {% if list.description %}<p class="muted">{{ list.description|truncatechars:120 }}</p>{% endif %}
-        <span>{{ list.item_count }} аниме</span>
-        <div class="row wrap"><a class="btn secondary compact" href="{% url 'collections:detail' list.pk %}">Открыть</a><a class="btn text compact" href="{% url 'collections:edit' list.pk %}">Изменить</a></div>
+        <span class="muted">{{ list.item_count }} аниме</span>
+        {% if list.preview_items %}
+          <div class="account-collection-previews">
+            {% for item in list.preview_items %}
+              {% if item.anime.poster_url %}<a href="{{ item.anime.get_absolute_url }}" aria-label="{{ item.anime.card_title }}"><img src="{{ item.anime.poster_url }}" alt="" loading="lazy"></a>{% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div class="row wrap account-collection-actions">
+          <a class="btn primary compact" href="{% url 'collections:detail' list.pk %}">Открыть список</a>
+          <a class="btn secondary compact" href="{% url 'collections:edit' list.pk %}">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a>
+          <button class="btn text compact icon-button account-collection-remove" type="button" data-open-dialog="delete-list-{{ list.pk }}" aria-label="Удалить список «{{ list.name }}»" aria-haspopup="dialog">{% include "components/icon.html" with path="icons/trash.svg" %}</button>
+        </div>
+        <dialog class="modal" id="delete-list-{{ list.pk }}" aria-labelledby="delete-list-title-{{ list.pk }}">
+          <button class="modal-close" type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
+          <h2 id="delete-list-title-{{ list.pk }}">Удалить список?</h2>
+          <p>Коллекция «{{ list.name }}» будет удалена.</p>
+          <form class="row wrap account-confirm-actions" method="post" action="{% url 'collections:delete' list.pk %}">
+            {% csrf_token %}
+            <button class="btn secondary" type="button" data-close-dialog autofocus>Отмена</button>
+            <button class="btn danger" type="submit">Удалить список</button>
+          </form>
+        </dialog>
       </article>
     {% endfor %}
   </div>
   {% include "components/pagination.html" %}
 {% else %}
-  {% url 'collections:create' as create_url %}
-  {% include "components/empty_state.html" with heading="Здесь пока нет списков" text="Создайте список и добавьте в него аниме из каталога." action_url=create_url action_label="Создать список" icon_path="icons/folder.svg" %}
+  <div class="account-library-empty">
+    {% if q or visibility %}
+      {% include "components/empty_state.html" with heading="Списки не найдены" text="Измените запрос или сбросьте фильтры." %}
+    {% else %}
+      {% include "components/empty_state.html" with heading="Списков пока нет" text="Создайте список, чтобы собрать аниме в одном месте." icon_path="icons/folder.svg" %}
+    {% endif %}
+  </div>
 {% endif %}
 {% if form %}
   {% url 'collections:index' as cancel_url %}

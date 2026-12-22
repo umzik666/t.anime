@@ -2,10 +2,10 @@
 {% load static display %}
 {% block title %}{{ title }} · T.Anime{% endblock %}
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/pages/quiz.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/quiz.css' %}?v=5">
 {% endblock %}
 {% block extra_js %}
-  <script src="{% static 'js/quiz.js' %}" defer></script>
+  <script src="{% static 'js/quiz.js' %}?v=2" defer></script>
 {% endblock %}
 {% block content %}
 <div class="container quiz-page" data-quiz
@@ -17,7 +17,7 @@
   <div class="row spread quiz-top">
     <nav class="breadcrumb" aria-label="Навигация">
       <a href="{% url 'core:home' %}">Главная</a> /
-      {% if run %}<button type="button" data-open-dialog="quiz-exit">Мини-игры</button>{% else %}<a href="?modes=1">Мини-игры</a>{% endif %} /
+      {% if run %}<button type="button" data-open-dialog="quiz-exit">Мини-игры</button>{% else %}<a href="{% url 'minigames:index' %}">Мини-игры</a>{% endif %} /
       <span>{{ title }}</span>
     </nav>
     <div class="row quiz-metrics">
@@ -71,7 +71,7 @@
         {% if run %}
           <button class="quiz-close" form="leave-room" aria-label="Выйти">{% include "components/icon.html" with path="icons/close.svg" %}</button>
         {% else %}
-          <a class="quiz-close" href="{% if dialog == 'entry' %}?modes=1{% else %}{% url 'core:home' %}{% endif %}" aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</a>
+          <a class="quiz-close" href="{% if dialog == 'entry' %}{% url 'minigames:index' %}{% else %}{% url 'core:home' %}{% endif %}" aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</a>
         {% endif %}
       </header>
       {% if quiz_error and dialog != "entry" %}<p role="alert" class="quiz-error">{{ quiz_error }}</p>{% endif %}

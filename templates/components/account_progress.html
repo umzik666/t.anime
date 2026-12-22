@@ -3,13 +3,13 @@
     {% if entry.episode.thumbnail_url or anime.poster_url %}<img src="{{ entry.episode.thumbnail_url|default:anime.poster_url }}" alt="" loading="lazy">{% endif %}
     <div class="account-progress-copy">
       <h3><a href="{{ anime.get_absolute_url }}">{{ anime.title }}</a></h3>
-      <p class="muted">Серия {{ entry.episode.number }} · {{ entry.episode.title }}</p>
-      {% if entry.duration %}<progress value="{{ entry.position }}" max="{{ entry.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
+      {% include "components/account_episode_label.html" with episode=entry.episode only %}
+      {% if entry.duration %}<progress class="account-watch-progress" value="{{ entry.position }}" max="{{ entry.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
     </div>
   {% endwith %}
   <div class="account-progress-actions">
-    {% if show_time %}<small class="muted">{{ entry.updated_at|date:request.user.preferences.date_format }}</small>{% endif %}
+    {% if show_time %}<small class="muted">{% if group_by_day %}{{ entry.updated_at|time:"H:i" }}{% else %}{{ entry.updated_at|date:request.user.preferences.date_format }}{% endif %}</small>{% endif %}
     <a class="btn secondary compact" href="{{ entry.episode.get_absolute_url }}">{% if entry.completed %}Смотреть снова{% else %}Продолжить{% endif %}</a>
-    {% if allow_remove %}<form method="post" action="{% url 'accounts:remove_history' entry.pk %}">{% csrf_token %}<button type="submit" class="btn text compact" aria-label="Удалить из истории">{% include "components/icon.html" with path="icons/trash.svg" %}</button></form>{% endif %}
+    {% if allow_remove %}<form method="post" action="{% url 'accounts:remove_history' entry.pk %}">{% csrf_token %}<button type="submit" class="btn text compact account-progress-remove" aria-label="Удалить из истории">{% include "components/icon.html" with path="icons/trash.svg" %}</button></form>{% endif %}
   </div>
 </article>

@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
@@ -81,7 +82,7 @@ def index(request):
         elif room["phase"] in {"lobby", "countdown", "expired"}:
             dialog = "lobby"
     elif not run:
-        dialog = "modes" if "modes" in request.GET else "entry"
+        dialog = "entry" if request.GET.get("friends") == "1" else "modes"
     elif not can_play:
         dialog = "classic"
     return render(request, "pages/accounts/quiz.html", {
@@ -106,10 +107,11 @@ def start(request):
     current = current_run(request)
     if current and current.room_id and not current.completed and not current.abandoned:
         return redirect("minigames:index")
+    mode = request.POST.get("mode")
+    room_entry_url = reverse("minigames:index") + "?friends=1"
     if not reserve_attempt("quiz-start", request.user.pk or request_ip(request), limit=25, minutes=10):
         request.session["quiz_error"] = "Слишком много запусков игры. Попробуйте чуть позже."
-        return redirect("minigames:index")
-    mode = request.POST.get("mode")
+        return redirect(room_entry_url if mode in {"join", "create"} else "minigames:index")
     user = request.user if request.user.is_authenticated else None
     owner = owner_key(request)
     if mode in {"join", "create"}:
@@ -121,7 +123,7 @@ def start(request):
         except rooms.RoomError as error:
             request.session["quiz_error"] = str(error)
             request.session["room_code"] = code if code and code.isdigit() else ""
-            return redirect("minigames:index")
+            return redirect(room_entry_url)
     else:
         difficulty = request.POST.get("difficulty", Difficulty.STANDARD)
         if difficulty not in Difficulty.values:
@@ -171,6 +173,8 @@ def leave(request):
             GameRoom.objects.select_for_update().get(pk=run.room_id)
         GameRun.objects.filter(pk=run.pk, completed=False).update(abandoned=True)
         request.session.pop("quiz_run", None)
+        if request.POST.get("next") == "friends":
+            return redirect(reverse("minigames:index") + "?friends=1")
     return redirect("minigames:index")
 
 
@@ -231,7 +235,7 @@ def play(request, action):
         title = request.POST.get("manual_answer", "").strip()
         skipped = request.POST.get("skip") == "1"
         if not skipped and remaining_seconds(run, now) and not 0 < len(title) <= ANSWER_MAX_LENGTH:
-            request.session["quiz_error"] = "Сначала введите название аниме. Попытка сохранена."
+            request.session["quiz_error"] = "Введите название аниме."
             return redirect("minigames:index")
         if room:
             run.previous_place = rooms.standings(players).index(run) + 1

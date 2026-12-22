@@ -7,9 +7,9 @@
   <title>{% block title %}T.Anime{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'icons/play.svg' %}">
   <link rel="stylesheet" href="{% static 'css/reset.css' %}">
-  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}?v=3">
   <link rel="stylesheet" href="{% static 'css/typography.css' %}">
-  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}?v=2">
   {% block extra_css %}{% endblock %}
   <script src="{% static 'js/site.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
@@ -17,7 +17,7 @@
 <body>
   <a href="#content" class="skip-link">К содержимому</a>
   {% block header %}{% include "components/header.html" %}{% endblock %}
-  <main id="content" class="site-main">
+  <main id="content" class="site-main" tabindex="-1">
     {% if messages %}
       <div class="container notices" aria-live="polite">
         {% for message in messages %}<div class="notice {{ message.tags }}">{{ message }}</div>{% endfor %}

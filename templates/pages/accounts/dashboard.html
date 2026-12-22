@@ -14,7 +14,7 @@
     {% include "components/account_stat.html" with label="Просмотрено аниме" value=stats.completed_anime icon="icons/film.svg" %}
     {% include "components/account_stat.html" with label="Просмотрено серий" value=stats.completed_episodes icon="icons/play.svg" %}
     {% include "components/account_stat.html" with label="В избранном" value=stats.favorites icon="icons/bookmark.svg" %}
-    {% include "components/account_stat.html" with label="Отзывы" value=stats.reviews icon="icons/chatbubble.svg" %}
+    {% include "components/account_stat.html" with label="Отзывы и оценки" value=stats.reviews icon="icons/chatbubble.svg" %}
   </div>
 
   <section class="account-section stack">
@@ -23,15 +23,15 @@
       {% with anime=recent.episode.season.anime %}
         <article class="surface dashboard-resume">
           {% if anime.poster_url %}<img src="{{ anime.poster_url }}" alt="" loading="lazy">{% endif %}
-          <div class="stack">
-            <div class="row spread">
+          <div class="dashboard-resume-copy">
+            <div class="row spread dashboard-resume-meta">
               <span class="badge">Сезон {{ recent.episode.season.number }}</span>
               {% if recent.duration %}<span class="muted">{% widthratio recent.position recent.duration 100 %}%</span>{% endif %}
             </div>
             <h3><a href="{{ anime.get_absolute_url }}">{{ anime.title }}</a></h3>
-            <p class="muted">Серия {{ recent.episode.number }} · {{ recent.episode.title }}</p>
-            {% if recent.duration %}<progress value="{{ recent.position }}" max="{{ recent.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
-            <div><a class="btn primary compact" href="{{ recent.episode.get_absolute_url }}">{% include "components/icon.html" with path="icons/play.svg" %} Продолжить</a></div>
+            {% include "components/account_episode_label.html" with episode=recent.episode only %}
+            {% if recent.duration %}<progress class="account-watch-progress" value="{{ recent.position }}" max="{{ recent.duration }}" aria-label="Прогресс просмотра"></progress>{% endif %}
+            <div><a class="btn primary compact" href="{{ recent.episode.get_absolute_url }}">{% include "components/icon.html" with path="icons/play.svg" %} Продолжить просмотр</a></div>
           </div>
         </article>
       {% endwith %}

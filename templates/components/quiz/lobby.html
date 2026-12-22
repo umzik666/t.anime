@@ -9,7 +9,7 @@
       <button data-copy-code title="Скопировать код" aria-label="Скопировать код {{ room.code }}">{{ room.code }}</button>
       {% include "components/quiz/wave.html" %}
     </div>
-    <p data-invite aria-live="polite">{% if room.phase == "countdown" %}Все игроки в комнате. Ведущий запустил игру.{% elif room.host %}Отправьте код друзьям, чтобы они могли присоединиться.{% else %}Вы в комнате. Дождитесь, когда ведущий начнёт игру.{% endif %}</p>
+    <p data-invite aria-live="polite">{% if room.phase == "countdown" %}Игра начнётся после отсчёта.{% elif room.host %}Отправьте код друзьям, чтобы они могли присоединиться.{% else %}Вы в комнате. Дождитесь, когда ведущий начнёт игру.{% endif %}</p>
   </section>
   <section class="quiz-players">
     <div class="row spread">

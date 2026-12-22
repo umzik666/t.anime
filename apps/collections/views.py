@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -38,7 +38,9 @@ def list_context(request):
         qs = qs.filter(contains_text(q, "name", "description"))
     if visibility in {"public", "private"}:
         qs = qs.filter(is_public=visibility == "public")
+    preview_items = AnimeListItem.objects.select_related("anime").order_by("-created_at", "-pk")[:4]
     qs = qs.order_by({"recent": "-created_at", "name": "name", "updated": "-updated_at"}.get(sort, "-created_at"))
+    qs = qs.prefetch_related(Prefetch("items", queryset=preview_items, to_attr="preview_items"))
     return {
         "page_obj": Paginator(qs, 9).get_page(request.GET.get("page")),
         "counts": all_lists.aggregate(

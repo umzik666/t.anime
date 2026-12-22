@@ -6,23 +6,23 @@
     <video controls preload="metadata" playsinline{% if poster_url %} poster="{{ poster_url }}"{% endif %} src="{{ video_url }}">
       {% if playback_demo and variant == "2" %}<track kind="captions" src="{% static 'media/preview.ru.vtt' %}" srclang="ru" label="Русский" default>{% endif %}
     </video>
-    <button type="button" class="btn primary video-big-play" data-play aria-label="Воспроизвести">
+    <button type="button" class="btn primary video-big-play" data-play aria-label="Воспроизвести" title="Воспроизвести">
       {% include "components/icon.html" with path="icons/ui/play.svg" %}
     </button>
     <div class="video-panel">
       {% if preview %}<span class="preview-time" data-current-time>00:00</span>{% endif %}
-      <input class="video-seek" type="range" min="0" max="100" step="0.01" value="0" data-seek aria-label="Перемотка">
+      <input class="video-seek" type="range" min="0" max="0" step="0.01" value="0" data-seek disabled aria-label="Перемотка">
       {% if preview %}<span class="preview-time" data-duration>00:00</span>{% endif %}
       <div class="video-toolbar">
-        <button type="button" class="video-control" data-play aria-label="Воспроизвести">
+        <button type="button" class="video-control" data-play aria-label="Воспроизвести" title="Воспроизвести">
           <img src="{% static 'icons/ui/play.svg' %}" data-play-icon alt="">
           <img src="{% static 'icons/ui/pause.svg' %}" data-pause-icon alt="" hidden>
         </button>
         {% if next_url or previous_url %}
-          <button class="video-control" data-previous type="button" aria-label="Предыдущая серия" {% if not previous_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/rewind.svg" %}</button>
-          <button class="video-control" data-next type="button" aria-label="Следующая серия" {% if not next_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/skip.svg" %}</button>
+          <button class="video-control" data-previous type="button" aria-label="Предыдущая серия" title="Предыдущая серия" {% if not previous_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/rewind.svg" %}</button>
+          <button class="video-control" data-next type="button" aria-label="Следующая серия" title="Следующая серия" {% if not next_url %}disabled{% endif %}>{% include "components/icon.html" with path="icons/ui/skip.svg" %}</button>
         {% endif %}
-        <button class="video-control" data-mute type="button" aria-label="Отключить звук">
+        <button class="video-control" data-mute type="button" aria-pressed="false" aria-label="Отключить звук" title="Отключить звук">
           {% include "components/icon.html" with path="icons/ui/volume.svg" %}
         </button>
         <input class="video-volume" type="range" min="0" max="1" step="0.01" value="1" data-volume aria-label="Громкость">
@@ -31,7 +31,7 @@
           {% if media_label %}<span class="badge video-badge">{{ media_label }}</span>{% endif %}
           {% if resolution %}<span class="badge video-badge video-resolution">{{ resolution }}</span>{% endif %}
           <details class="dropdown video-settings">
-            <summary class="video-control" aria-label="Скорость воспроизведения">{% include "components/icon.html" with path="icons/ui/settings.svg" %}</summary>
+            <summary class="video-control" aria-label="Скорость воспроизведения" title="Скорость воспроизведения">{% include "components/icon.html" with path="icons/ui/settings.svg" %}</summary>
             <div class="dropdown-menu">
               <label class="field">Скорость
                 <select data-speed-select>
@@ -41,8 +41,8 @@
               </label>
             </div>
           </details>
-          <button class="video-control" data-pip type="button" aria-label="Картинка в картинке">{% include "components/icon.html" with path="icons/ui/picture-in-picture.svg" %}</button>
-          <button class="video-control" data-fullscreen type="button" aria-label="Полноэкранный режим">{% include "components/icon.html" with path="icons/ui/fullscreen.svg" %}</button>
+          <button class="video-control" data-pip type="button" aria-label="Картинка в картинке" title="Картинка в картинке">{% include "components/icon.html" with path="icons/ui/picture-in-picture.svg" %}</button>
+          <button class="video-control" data-fullscreen type="button" aria-label="Полноэкранный режим" title="Полноэкранный режим">{% include "components/icon.html" with path="icons/ui/fullscreen.svg" %}</button>
         </div>
       </div>
     </div>

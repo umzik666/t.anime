@@ -22,7 +22,7 @@
 {% if duel.phase == "waiting" %}
   <form action="{% url 'minigames:duel_cancel' %}" method="post">{% csrf_token %}<button class="btn secondary">Отменить поиск</button></form>
 {% else %}
-  {% if run %}<button class="btn" form="leave-room">Игра с друзьями</button>{% else %}<a class="btn" href="{% url 'minigames:index' %}">Игра с друзьями</a>{% endif %}
+  {% if run %}<button class="btn" form="leave-room" name="next" value="friends">{% include "components/icon.html" with path="icons/ui/game.svg" %}Игра с друзьями</button>{% else %}<a class="btn" href="{% url 'minigames:index' %}?friends=1">{% include "components/icon.html" with path="icons/ui/game.svg" %}Игра с друзьями</a>{% endif %}
   <form method="post" action="{% url 'minigames:start' %}" class="stack">
     {% csrf_token %}
     <fieldset class="quiz-modes-list">

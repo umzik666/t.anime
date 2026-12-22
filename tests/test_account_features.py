@@ -49,6 +49,31 @@ class AccountFeatureTests(TestCase):
             self.assertRedirects(response, self.anime.get_absolute_url(), fetch_redirect_response=False)
         self.assertEqual(AnimeListItem.objects.filter(anime_list=private_list, anime=self.anime).count(), 1)
 
+    def test_collection_index_previews_only_owned_lists_and_confirms_delete(self):
+        owner_list = AnimeList.objects.create(user=self.owner, name="Read later")
+        reader_list = AnimeList.objects.create(user=self.reader, name="Another list")
+        for n in range(6):
+            anime = Anime.objects.create(slug=f"preview-{n}", title=f"Preview {n}", year=2024, rating="8.00")
+            AnimeListItem.objects.create(anime_list=owner_list, anime=anime)
+        AnimeListItem.objects.create(anime_list=reader_list, anime=self.anime)
+        self.client.force_login(self.owner)
+
+        url = reverse("collections:index")
+        response = self.client.get(url)
+        collection, = list(response.context["page_obj"])
+        self.assertEqual(collection.pk, owner_list.pk)
+        self.assertEqual(collection.item_count, 6)
+        self.assertEqual([item.anime.title for item in collection.preview_items],
+                         ["Preview 5", "Preview 4", "Preview 3", "Preview 2"])
+        self.assertNotContains(response, reader_list.name)
+        action = reverse("collections:delete", args=[owner_list.pk])
+        self.assertContains(response, f'type="button" data-open-dialog="delete-list-{owner_list.pk}"')
+        self.assertContains(response, f'action="{action}"', count=1)
+        dialog = response.content.decode().split(f'id="delete-list-{owner_list.pk}"', 1)[1].split("</dialog>", 1)[0]
+        self.assertIn(f'method="post" action="{action}"', dialog)
+        self.assertIn("data-close-dialog autofocus", dialog)
+        self.assertTrue(AnimeList.objects.filter(pk=owner_list.pk).exists())
+
     def test_review_validation_and_writes_are_authorized(self):
         self.client.force_login(self.owner)
         create = reverse("reviews:create", args=[self.anime.slug])
@@ -159,7 +184,16 @@ class AccountFeatureTests(TestCase):
         subscription.refresh_from_db()
         self.assertFalse(subscription.renew)
 
+        remove_url = reverse("subscriptions:method_remove", args=[method.pk])
+        confirm = self.client.get(subscription_url)
+        self.assertContains(confirm, f'type="button" data-open-dialog="remove-card-{method.pk}"')
+        self.assertContains(confirm, f'action="{remove_url}"', count=1)
+        dialog = confirm.content.decode().split(f'id="remove-card-{method.pk}"', 1)[1].split("</dialog>", 1)[0]
+        self.assertIn(f'<form method="post" action="{remove_url}"', dialog)
+        self.assertIn("data-close-dialog autofocus", dialog)
+        self.assertTrue(DemoPaymentMethod.objects.filter(pk=method.pk).exists())
+
         self.client.force_login(self.reader)
-        self.assertEqual(self.client.post(reverse("subscriptions:method_remove", args=[method.pk])).status_code, 404)
+        self.assertEqual(self.client.post(remove_url).status_code, 404)
         payments = self.client.get(reverse("subscriptions:payments"))
         self.assertEqual(list(payments.context["page_obj"]), [])

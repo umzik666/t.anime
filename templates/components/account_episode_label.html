@@ -1,0 +1,1 @@
+{% with episode_number=episode.number|stringformat:"s" %}{% with generic_title="серия "|add:episode_number %}<p class="muted">Серия {{ episode.number }}{% if episode.title and episode.title|lower != generic_title %} · {{ episode.title }}{% endif %}</p>{% endwith %}{% endwith %}

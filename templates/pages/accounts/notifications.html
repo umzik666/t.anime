@@ -1,16 +1,20 @@
 {% extends "pages/account_base.html" %}
 {% block account_content %}
-<header class="account-heading"><h1>Уведомления</h1><p class="muted">Оповещения о новых сериях, ответах на отзывы, подписке и событиях аккаунта.</p></header>
-<div class="row wrap">
-  {% if stats.unread %}<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn primary" type="submit">Отметить всё прочитанным</button></form>{% endif %}
-  <a class="btn secondary" href="{% url 'notifications:settings' %}">Настройки уведомлений</a>
-  {% if stats.total %}<button class="btn danger" type="button" data-open-dialog="notice-clear">Очистить все</button>{% endif %}
-</div>
-<div class="account-stats">
-  {% include "components/account_stat.html" with label="Всего уведомлений" value=stats.total icon="icons/notifications.svg" %}
-  {% include "components/account_stat.html" with label="Непрочитанных" value=stats.unread icon="icons/mail-unread.svg" %}
-  {% include "components/account_stat.html" with label="Важных" value=stats.important icon="icons/warning.svg" %}
-</div>
+<section class="surface account-box stack notifications-summary">
+  <header class="account-heading row spread wrap">
+    <div><h1>Уведомления</h1><p class="muted">Новые серии, ответы на отзывы, подписка и события аккаунта.</p></div>
+    <div class="row wrap notifications-actions">
+      {% if stats.unread %}<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn secondary compact" type="submit">{% include "components/icon.html" with path="icons/checkmark.svg" %}Отметить всё прочитанным</button></form>{% endif %}
+      <a class="btn secondary compact" href="{% url 'notifications:settings' %}">{% include "components/icon.html" with path="icons/settings.svg" %}Настройки уведомлений</a>
+      {% if stats.total %}<button class="btn text compact" type="button" data-open-dialog="notice-clear">{% include "components/icon.html" with path="icons/trash.svg" %}Очистить все</button>{% endif %}
+    </div>
+  </header>
+  <div class="notifications-stats">
+    <p class="row spread"><span>Всего уведомлений</span><strong>{{ stats.total }}</strong></p>
+    <p class="row spread"><span>Непрочитанные</span><strong>{{ stats.unread }}</strong></p>
+    <p class="row spread"><span>Важные</span><strong>{{ stats.important }}</strong></p>
+  </div>
+</section>
 <form class="surface account-box account-filter" method="get">
   <input name="q" aria-label="Поиск уведомлений" placeholder="Поиск по тексту уведомления…" value="{{ q }}">
   <select name="category" aria-label="Категория">
@@ -34,15 +38,24 @@
       <form method="post" action="{% url 'notifications:clear' item.pk %}">{% csrf_token %}<button class="btn text compact" type="submit" aria-label="Удалить уведомление">{% include "components/icon.html" with path="icons/trash.svg" %}</button></form>
     </div>
   </article>
-{% empty %}{% include "components/empty_state.html" with heading="Уведомлений нет" text="Новые события появятся в этом разделе." icon_path="icons/notifications-off.svg" %}{% endfor %}
+{% empty %}
+  {% if stats.total %}
+    {% include "components/empty_state.html" with heading="Ничего не найдено" text="Измените запрос или выберите другие фильтры." icon_path="icons/notifications-off.svg" %}
+  {% else %}
+    {% include "components/empty_state.html" with heading="Уведомлений нет" text="Здесь появятся уведомления о новых сериях, отзывах и событиях аккаунта." icon_path="icons/notifications-off.svg" %}
+  {% endif %}
+{% endfor %}
 {% include "components/pagination.html" %}
 {% if stats.total %}
-<dialog class="modal" id="notice-clear" aria-labelledby="notice-clear-title">
+<dialog class="modal account-confirm-dialog" id="notice-clear" aria-labelledby="notice-clear-title" aria-describedby="notice-clear-description">
+  <button class="modal-close" type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
   <h2 id="notice-clear-title">Очистить уведомления?</h2>
-  <div class="row">
-    <form method="post" action="{% url 'notifications:clear_all' %}">{% csrf_token %}<button class="btn danger" type="submit">Очистить</button></form>
-    <form method="dialog"><button class="btn secondary" type="submit">Отмена</button></form>
-  </div>
+  <p id="notice-clear-description">Уведомления будут удалены. Настройки оповещений сохранятся.</p>
+  <form method="post" action="{% url 'notifications:clear_all' %}" class="row wrap account-confirm-actions">
+    {% csrf_token %}
+    <button class="btn secondary" type="button" data-close-dialog autofocus>Отмена</button>
+    <button class="btn danger" type="submit">Очистить</button>
+  </form>
 </dialog>
 {% endif %}
 {% if form %}
