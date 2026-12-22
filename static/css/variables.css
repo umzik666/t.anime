@@ -42,6 +42,9 @@
   --danger: #991b1b;
   --danger-hover: #b91c1c;
   --danger-ink: #fecaca;
+  --error-300: #fda4af;
+  --error-400: #fb7185;
+  --error-600: #e11d48;
   --font-heading: "Geologica", sans-serif;
   --font-body: "Google Sans Flex", "Noto Sans", sans-serif;
   --font-logo: "Comic Relief", sans-serif;

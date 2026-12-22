@@ -9,7 +9,7 @@
     <h1>{{ owner.profile.name }}</h1>
     <p class="muted">@{{ owner.username }}</p>
     {% if owner.profile.bio %}<p class="account-bio">{{ owner.profile.bio }}</p>{% endif %}
-    <p class="muted">{% if owner.profile.show_join_date %}На сайте с {{ owner.date_joined|date:"F Y" }} · {% endif %}{% if owner.profile.public %}Открытый профиль{% else %}Закрытый профиль{% endif %}{% if online %} · Онлайн{% endif %}</p>
+    <p class="muted">{% if owner.profile.show_join_date %}На сайте с {{ owner.date_joined|date:"E Y" }} · {% endif %}{% if owner.profile.public %}Открытый профиль{% else %}Закрытый профиль{% endif %}{% if online %} · Онлайн{% endif %}</p>
   </div>
 </section>
 <div class="account-stats">
@@ -18,16 +18,18 @@
   {% if owner.preferences.show_reviews %}{% include "components/account_stat.html" with label="Отзывы" value=counts.reviews icon="icons/chatbubble.svg" %}{% endif %}
 </div>
 <section class="account-section stack">
-  <nav class="row wrap" aria-label="Разделы профиля">
-    {% for option in tabs %}
-      <a class="btn {% if option.key == tab %}primary{% else %}secondary{% endif %}" href="?tab={{ option.key }}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}">{{ option.label }} {{ option.count }}</a>
-    {% endfor %}
-  </nav>
-  <form method="get" class="row">
-    <input type="hidden" name="tab" value="{{ tab }}">
-    <label for="public-sort">Сортировка</label>
-    <select id="public-sort" name="sort" data-submit-on-change><option value="recent">По дате обновления</option><option value="title"{% if request.GET.sort == 'title' %} selected{% endif %}>По названию</option></select>
-  </form>
+  <div class="public-tabs-bar">
+    <nav class="public-tabs" aria-label="Разделы профиля">
+      {% for option in tabs %}
+        <a class="btn {% if option.key == tab %}primary{% else %}secondary{% endif %}" href="?tab={{ option.key }}{% if request.GET.sort %}&amp;sort={{ request.GET.sort|urlencode }}{% endif %}">{{ option.label }} {{ option.count }}</a>
+      {% endfor %}
+    </nav>
+    <form method="get" class="public-sort">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <label for="public-sort">Сортировка:</label>
+      <select id="public-sort" name="sort" data-submit-on-change><option value="recent">По дате обновления</option><option value="title"{% if request.GET.sort == 'title' %} selected{% endif %}>По названию</option></select>
+    </form>
+  </div>
   {% if tab == 'lists' %}
     <div class="account-two">
       {% for anime_list in page_obj %}

@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 from django import forms
@@ -17,8 +18,77 @@ from apps.notifications.models import Notification
 from .models import DemoPaymentMethod, Payment, Subscription, SubscriptionPlan
 
 
-class DemoMethodForm(forms.Form):
-    brand = forms.ChoiceField(label="Тестовый способ оплаты", choices=DemoPaymentMethod.Brand)
+class NoEchoInput(forms.TextInput):
+    def format_value(self, value):
+        return None
+
+
+class CardForm(forms.Form):
+    card_number = forms.CharField(label="Номер банковской карты", error_messages={"required": "Введите 16 цифр номера карты"}, widget=NoEchoInput(attrs={
+        "placeholder": "0000 0000 0000 0000", "inputmode": "numeric", "autocomplete": "off", "maxlength": 19,
+        "data-card-number": "",
+    }))
+    expiry = forms.CharField(label="Срок действия", error_messages={"required": "Введите срок в формате ММ / ГГ"}, widget=forms.TextInput(attrs={
+        "placeholder": "ММ / ГГ", "inputmode": "numeric", "autocomplete": "off", "maxlength": 7, "data-card-expiry": "",
+    }))
+    cvc = forms.CharField(label="CVC / CVV", error_messages={"required": "Введите 3 цифры"}, widget=forms.PasswordInput(attrs={
+        "placeholder": "Код с карты", "inputmode": "numeric", "autocomplete": "off", "maxlength": 3,
+    }))
+    holder = forms.CharField(label="Имя держателя карты", error_messages={"required": "Укажите имя и фамилию латиницей"}, widget=forms.TextInput(attrs={
+        "placeholder": "Имя и фамилия", "autocomplete": "off", "maxlength": 26, "data-card-holder": "",
+    }))
+    renew = forms.BooleanField(label="Использовать для продления T+", required=False)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_card_number(self):
+        digits = "".join(self.cleaned_data["card_number"].split())
+        if not (digits.isdigit() and len(digits) == 16):
+            raise forms.ValidationError("Введите 16 цифр номера карты")
+        brand = card_brand(digits)
+        if not brand:
+            raise forms.ValidationError("Подходят только карты Visa, Mastercard и Элкарт")
+        if DemoPaymentMethod.objects.filter(user=self.user, brand=brand, last4=digits[-4:]).exists():
+            raise forms.ValidationError("Эта карта уже добавлена")
+        self.cleaned_data["brand"] = brand
+        return digits[-4:]
+
+    def clean_expiry(self):
+        parts = self.cleaned_data["expiry"].replace(" ", "").split("/")
+        if len(parts) != 2 or not all(part.isdigit() and len(part) == 2 for part in parts) or not 1 <= int(parts[0]) <= 12:
+            raise forms.ValidationError("Введите срок в формате ММ / ГГ")
+        month, year = int(parts[0]), int(parts[1])
+        today = timezone.localdate()
+        if (2000 + year, month) < (today.year, today.month):
+            raise forms.ValidationError("Срок действия карты истёк")
+        return month, year
+
+    def clean_cvc(self):
+        cvc = self.cleaned_data["cvc"].strip()
+        if not (cvc.isdigit() and len(cvc) == 3):
+            raise forms.ValidationError("Введите 3 цифры")
+        return ""
+
+    def clean_holder(self):
+        holder = " ".join(self.cleaned_data["holder"].split()).upper()
+        if not HOLDER_RE.fullmatch(holder) or " " not in holder:
+            raise forms.ValidationError("Укажите имя и фамилию латиницей")
+        return holder
+
+
+HOLDER_RE = re.compile(r"[A-Z][A-Z .'-]{1,25}")
+
+
+def card_brand(digits):
+    if digits.startswith("4"):
+        return DemoPaymentMethod.Brand.VISA
+    if 51 <= int(digits[:2]) <= 55 or 2221 <= int(digits[:4]) <= 2720:
+        return DemoPaymentMethod.Brand.MASTERCARD
+    if digits.startswith("9417"):
+        return DemoPaymentMethod.Brand.ELCART
+    return None
 
 
 def current_subscription(request):
@@ -38,7 +108,7 @@ def billing(request, title, tab="index", **context):
 @login_required
 @require_GET
 def index(request):
-    return billing(request, "Подписка и платежи")
+    return billing(request, "Подписка и платежи", methods_notice=request.session.pop("methods_notice", ""))
 
 
 @login_required
@@ -52,16 +122,30 @@ def payments(request):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def add_method(request):
-    form = DemoMethodForm(request.POST if request.method == "POST" else None)
+    form = CardForm(request.POST if request.method == "POST" else None, user=request.user)
     if form.is_valid():
+        data = form.cleaned_data
         with transaction.atomic():
             User.objects.select_for_update().get(pk=request.user.pk)
             methods = DemoPaymentMethod.objects.filter(user=request.user)
-            methods.get_or_create(user=request.user, brand=form.cleaned_data["brand"],
-                                  defaults={"primary": not methods.exists()})
-        messages.success(request, "Тестовый способ оплаты добавлен.")
+            previous = methods.filter(primary=True).first()
+            primary = data["renew"] or previous is None
+            if primary and previous:
+                methods.filter(pk=previous.pk).update(primary=False)
+            card = DemoPaymentMethod.objects.create(
+                user=request.user, brand=data["brand"], last4=data["card_number"], holder=data["holder"],
+                exp_month=data["expiry"][0], exp_year=data["expiry"][1], primary=primary,
+            )
+        if not previous:
+            notice = f"Карта {card.label} добавлена и назначена основной."
+        elif primary:
+            notice = f"Основная карта изменена. Теперь подписка T+ оплачивается с {card.label}."
+        else:
+            notice = f"Карта {card.label} добавлена. Оплата T+ по-прежнему с {previous.label}."
+        request.session["methods_notice"] = notice
         return redirect("subscriptions:index")
-    return billing(request, "Добавление способа оплаты", tab="method", form=form)
+    return billing(request, "Добавление способа оплаты", tab="method", form=form,
+                   primary_method=DemoPaymentMethod.objects.filter(user=request.user, primary=True).first())
 
 
 @login_required
@@ -80,6 +164,10 @@ def method_action(request, pk, action):
             replacement = methods.first() if was_primary else None
             if replacement:
                 methods.filter(pk=replacement.pk).update(primary=True)
+    if action == "primary":
+        request.session["methods_notice"] = f"Основная карта изменена. Теперь подписка T+ оплачивается с {method.label}."
+    else:
+        request.session["methods_notice"] = f"{method.label} удалена из способов оплаты."
     return redirect("subscriptions:index")
 
 

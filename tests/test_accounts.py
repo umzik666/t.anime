@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from PIL import Image
 
 from apps.accounts.models import EmailChallenge, LoginHistory, UserSession
@@ -189,6 +190,21 @@ class AccountFlowTests(TestCase):
         self.client.post(reverse("accounts:revoke_sessions"))
         self.assertFalse(Session.objects.filter(pk=second_device.cookies["sessionid"].value).exists())
         self.assertEqual(self.client.session[SESSION_KEY], str(self.user.pk))
+
+    def test_account_nav_only_on_own_public_profile(self):
+        url = reverse("accounts:public_profile", args=[self.user.username])
+        self.client.force_login(self.user)
+        own = self.client.get(url)
+        self.assertContains(own, 'aria-label="Навигация аккаунта"')
+        self.assertContains(own, 'aria-current="page"', count=1)
+        self.assertContains(own, "На сайте с " + date_format(timezone.localtime(self.user.date_joined), "E Y"))
+
+        visitor = get_user_model().objects.create_user(username="guest_viewer", email="guest@example.invalid")
+        self.client.force_login(visitor)
+        other = self.client.get(url)
+        self.assertEqual(other.status_code, 200)
+        self.assertNotContains(other, 'aria-label="Навигация аккаунта"')
+        self.assertNotContains(other, "Мой профиль")
 
     def test_profile_edits_username_and_respects_public_visibility_preferences(self):
         self.client.force_login(self.user)

@@ -74,7 +74,7 @@
         {% if subscription %}
           <p class="row spread"><span class="muted">Тариф</span><span>{{ subscription.plan.name }}</span></p>
           <p class="row spread"><span class="muted">Доступ до</span><span>{{ subscription.ends_at|date:request.user.preferences.date_format }}</span></p>
-          {% if payment_method %}<p class="row spread"><span class="muted">Способ оплаты</span><span>{{ payment_method.get_brand_display }}</span></p>{% endif %}
+          {% if payment_method %}<p class="row spread"><span class="muted">Способ оплаты</span><span>{{ payment_method.label }}</span></p>{% endif %}
         {% else %}
           <p class="muted">Можно попробовать T+ без карты и списаний.</p>
         {% endif %}
