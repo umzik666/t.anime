@@ -34,6 +34,44 @@ document.addEventListener("click", (event) => {
   });
 });
 
+async function fetchDialog(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok || response.redirected) return null;
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    return page.querySelector("dialog[data-active-dialog]");
+  } catch {
+    return null;
+  }
+}
+
+let dialogLoading = false;
+document.addEventListener("click", async (event) => {
+  const link = event.target.closest("a[data-load-dialog]");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (dialogLoading) return;
+  dialogLoading = true;
+  const loaded = await fetchDialog(link.href);
+  dialogLoading = false;
+  if (!loaded) {
+    window.location.assign(link.href);
+    return;
+  }
+  const dialog = document.importNode(loaded, true);
+  dialog.removeAttribute("open");
+  dialog.querySelectorAll("form:not([action])").forEach((form) => { form.action = link.href; });
+  dialog.querySelectorAll(`a[href="${dialog.dataset.closeUrl}"]`).forEach((cancel) => {
+    cancel.addEventListener("click", (click) => {
+      click.preventDefault();
+      dialog.close();
+    });
+  });
+  dialog.addEventListener("close", () => dialog.remove());
+  (document.querySelector(".account-main") || document.querySelector("main")).append(dialog);
+  dialog.showModal();
+});
+
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || event.defaultPrevented) return;
   const dropdown = event.target.closest("details.dropdown[open]");

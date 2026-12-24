@@ -351,6 +351,7 @@ a.badge:hover { background: var(--background-700); }
 }
 .modal::backdrop { background: color-mix(in srgb, var(--background-950) 65%, transparent); backdrop-filter: blur(4px); }
 .modal h2 { margin: 0 34px 16px 0; }
+.modal .field :is(input, textarea) { width: 100%; }
 .modal p { margin-bottom: 16px; }
 .modal-close {
   position: absolute;

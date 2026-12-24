@@ -25,7 +25,7 @@
     <p class="account-review-text">{{ entry.text|linebreaksbr }}</p>
     <div class="row spread wrap">
       <span class="muted">{{ entry.created_at|date:request.user.preferences.date_format }} · {{ entry.like_count }} лайков · {{ entry.comment_count }} ответов</span>
-      <div class="row wrap"><a class="btn secondary compact" href="{{ entry.anime.get_absolute_url }}#review-{{ entry.pk }}">{% include "components/icon.html" with path="icons/arrow-forward.svg" %}К аниме</a><a class="btn secondary compact" href="{% url 'reviews:edit' entry.pk %}">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a><a class="btn text compact" href="{% url 'reviews:delete' entry.pk %}">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</a></div>
+      <div class="row wrap"><a class="btn secondary compact" href="{{ entry.anime.get_absolute_url }}#review-{{ entry.pk }}">{% include "components/icon.html" with path="icons/arrow-forward.svg" %}К аниме</a><a class="btn secondary compact" href="{% url 'reviews:edit' entry.pk %}" data-load-dialog aria-haspopup="dialog">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a><a class="btn text compact" href="{% url 'reviews:delete' entry.pk %}" data-load-dialog aria-haspopup="dialog">{% include "components/icon.html" with path="icons/trash.svg" %}Удалить</a></div>
     </div>
   </div>
 </article>
