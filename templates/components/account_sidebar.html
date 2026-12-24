@@ -1,4 +1,7 @@
-<nav class="surface account-nav" aria-label="Навигация аккаунта">
+<button class="btn secondary account-nav-toggle" type="button" data-disclosure aria-expanded="false" aria-controls="account-nav" hidden>
+  Меню аккаунта {% include "components/icon.html" with path="icons/ui/select.svg" %}
+</button>
+<nav class="surface account-nav" id="account-nav" aria-label="Навигация аккаунта">
   <p class="account-nav-label muted">Навигация аккаунта</p>
   {% include "components/account_nav_link.html" with nav="dashboard" route="accounts:dashboard" label="Обзор" icon="icons/apps.svg" %}
   {% include "components/account_nav_link.html" with nav="profile" route="accounts:profile" label="Мой профиль" icon="icons/person.svg" %}

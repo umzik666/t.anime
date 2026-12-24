@@ -49,6 +49,21 @@ class AccountFeatureTests(TestCase):
             self.assertRedirects(response, self.anime.get_absolute_url(), fetch_redirect_response=False)
         self.assertEqual(AnimeListItem.objects.filter(anime_list=private_list, anime=self.anime).count(), 1)
 
+    def test_collection_dialog_adds_only_to_owned_lists_without_redirecting(self):
+        owned = AnimeList.objects.create(user=self.owner, name="Моё")
+        other = AnimeList.objects.create(user=self.reader, name="Чужое")
+        self.client.force_login(self.owner)
+        url = reverse("collections:add", args=[self.anime.slug])
+        headers = {"Accept": "application/json"}
+        response = self.client.post(url, {"anime_list": other.pk}, headers=headers)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(AnimeListItem.objects.exists())
+        for created in (True, False):
+            response = self.client.post(url, {"anime_list": owned.pk}, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"created": created})
+        self.assertEqual(AnimeListItem.objects.get().anime_list, owned)
+
     def test_collection_index_previews_only_owned_lists_and_confirms_delete(self):
         owner_list = AnimeList.objects.create(user=self.owner, name="Read later")
         reader_list = AnimeList.objects.create(user=self.reader, name="Another list")
@@ -100,6 +115,22 @@ class AccountFeatureTests(TestCase):
         self.assertTrue(Review.objects.filter(pk=review.pk).exists())
         self.assertRedirects(self.client.post(delete), reverse("reviews:mine"), fetch_redirect_response=False)
         self.assertFalse(Review.objects.filter(pk=review.pk).exists())
+
+    def test_review_votes_and_comments_return_updates_in_place(self):
+        review = Review.objects.create(user=self.owner, anime=self.anime, rating=8, text="Рецензия")
+        self.client.force_login(self.reader)
+        headers = {"Accept": "application/json"}
+        url = reverse("reviews:like", args=[review.pk])
+        for choice, vote, yes, no in [("like", 1, 1, 0), ("dislike", -1, 0, 1), ("dislike", None, 0, 0)]:
+            response = self.client.post(url, {"vote": choice}, headers=headers)
+            self.assertEqual(response.json(), {"vote": vote, "counts": {"like": yes, "dislike": no}})
+
+        url = reverse("reviews:comment", args=[review.pk])
+        self.assertEqual(self.client.post(url, {"text": "  "}, headers=headers).status_code, 400)
+        response = self.client.post(url, {"text": " Спасибо! "}, headers=headers)
+        self.assertEqual(response.json(), {"username": self.reader.username, "text": "Спасибо!"})
+        self.assertEqual(review.comments.get().user, self.reader)
+        self.assertEqual(Notification.objects.filter(user=self.owner).count(), 1)
 
     def test_review_comment_notification_can_only_be_read_by_its_recipient(self):
         review = Review.objects.create(user=self.owner, anime=self.anime, rating=8, text="Рецензия")

@@ -1,5 +1,5 @@
 <article class="surface search-result-card">
-  <a href="{{ item.get_absolute_url }}" aria-label="{{ item.title }}">
+  <a href="{{ item.get_absolute_url }}" aria-label="{{ item.title }}{% if item.translation_badge %} · {{ item.translation_badge }}{% endif %}">
     {% if item.poster_url %}<img src="{{ item.poster_url }}" alt="" loading="lazy">{% endif %}
     {% if item.translation_badge %}<span class="anime-card-format">{{ item.translation_badge }}</span>{% endif %}
   </a>

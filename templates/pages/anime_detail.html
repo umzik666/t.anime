@@ -2,10 +2,10 @@
 {% load static display %}
 {% block title %}{{ anime.title }} — T.Anime{% endblock %}
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}?v=3">
-  <link rel="stylesheet" href="{% static 'css/pages/player.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/detail.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/pages/player.css' %}?v=2">
 {% endblock %}
-{% block extra_js %}<script src="{% static 'js/player.js' %}" defer></script><script src="{% static 'js/detail.js' %}" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/player.js' %}?v=2" defer></script><script src="{% static 'js/anime-actions.js' %}" defer></script><script src="{% static 'js/detail.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container anime-detail">
   <nav class="breadcrumb" aria-label="Навигация по странице">
@@ -43,16 +43,14 @@
         {% endif %}
         {% url 'accounts:login' as login_url %}
         {% if request.user.is_authenticated %}
-          <form class="detail-favorite" method="post" action="{% url 'anime:favorite' anime.slug %}">{% csrf_token %}
-            <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
-            <button class="btn secondary" aria-pressed="{{ is_favorite|yesno:'true,false' }}">{% if is_favorite %}{% include "components/icon.html" with path="icons/ui/heart-active.svg" %}{% else %}{% include "components/icon.html" with path="icons/ui/heart.svg" %}{% endif %}{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</button>
-          </form>
+          {% include "components/favorite_button.html" with compact=False inactive_icon="icons/ui/heart.svg" %}
         {% else %}
-          <a class="btn secondary detail-favorite" href="{{ login_url }}?next={{ request.path|urlencode }}">{% include "components/icon.html" with path="icons/ui/heart.svg" %} В избранное</a>
+          <a class="btn secondary detail-favorite" href="{{ login_url }}?next={{ request.get_full_path|urlencode }}" data-open-dialog="save-anime" aria-haspopup="dialog">{% include "components/icon.html" with path="icons/ui/heart.svg" %} В избранное</a>
         {% endif %}
         <a class="btn secondary detail-rate" href="#write-review">{% include "components/icon.html" with path="icons/ui/rate.svg" %} Оценить</a>
-        <a class="btn secondary detail-collection" href="{% url 'collections:add' anime.slug %}">+ В коллекцию</a>
+        <a class="btn secondary detail-collection" href="{% url 'collections:add' anime.slug %}" data-open-dialog="save-anime" aria-haspopup="dialog">+ В коллекцию</a>
       </div>
+      <p class="save-status small" role="status" data-save-status></p>
       <section class="surface anime-specs">
         <h2>Съёмочная команда и релиз</h2>
         <dl>
@@ -109,8 +107,9 @@
         <h2>Похожие аниме</h2>
         <a class="btn text" href="{% url 'anime:catalog' %}">Смотреть каталог {% include "components/icon.html" with path="icons/ui/forward.svg" %}</a>
       </div>
-      <div class="anime-grid five">{% for item in related %}{% include "components/anime_card.html" %}{% endfor %}</div>
+      <div class="anime-grid five">{% for item in related %}{% include "components/anime_card.html" with heading_level=3 %}{% endfor %}</div>
     </section>
   {% endif %}
 </div>
+{% include "components/save_anime_dialog.html" %}
 {% endblock %}

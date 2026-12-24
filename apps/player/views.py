@@ -5,9 +5,12 @@ from urllib.parse import urlencode
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.vary import vary_on_headers
 
 from apps.anime.models import Anime, Episode, EpisodeSource, Favorite
+from apps.core.http import wants_json
 
 from .media import video_response
 from .models import WatchProgress
@@ -54,6 +57,7 @@ def playback_source(request, episode, preferences):
     video_url = episode.player_url("player:media") if episode.video or episode.video_asset else ""
     label = "Заставка" if demo else episode.season.anime.translation_label
     resolution = "1080p" if demo else ""
+    selected_quality = "auto"
     tracks, qualities = (), ()
     if demo:
         tracks = [(EpisodeSource.Track.ORIGINAL, "Оригинал · стерео"), (EpisodeSource.Track.SUB, "Субтитры · русский")]
@@ -67,18 +71,22 @@ def playback_source(request, episode, preferences):
         choices = sorted((source for source in sources if source.track == track), key=lambda source: source.quality)
         requested = int(quality) if quality != "auto" else choices[-1].quality
         selected = next((source for source in reversed(choices) if source.quality <= requested), choices[0])
+        if quality != "auto":
+            selected_quality = str(selected.quality)
         video_url = selected.video_url_for(episode)
         label = selected.get_track_display()
         resolution = selected.get_quality_display()
         qualities = [(str(source.quality), source.get_quality_display()) for source in choices]
 
     query = {"variant": track}
-    if quality != "auto":
+    if quality != "auto" or request.GET.get("quality") == "auto":
         query["quality"] = quality
     return {
         "variant": track,
         "variant_options": tracks,
         "quality": quality,
+        "quality_param": query.get("quality"),
+        "selected_quality": selected_quality,
         "quality_options": qualities,
         "playback_suffix": "?" + urlencode(query),
         "playback_video_url": video_url,
@@ -88,21 +96,31 @@ def playback_source(request, episode, preferences):
     }
 
 
+@vary_on_headers("Accept")
 def watch(request, slug, season, episode):
     current = get_episode(slug, season, episode)
+    preferences = getattr(request.user, "preferences", None)
+    source = playback_source(request, current, preferences)
+    if wants_json(request):
+        return JsonResponse({
+            "url": source["playback_video_url"],
+            "label": source["playback_label"],
+            "resolution": source["resolution"],
+            "suffix": source["playback_suffix"],
+            "captions": source["playback_demo"] and source["variant"] == EpisodeSource.Track.SUB,
+            "options": render_to_string("components/playback_options.html", source),
+        })
     anime = current.season.anime
     all_episodes = list(Episode.objects.select_related("season__anime").filter(
         season__anime=anime,
     ).order_by("season__number", "number"))
     index = all_episodes.index(current)
     saved_progress = None
-    preferences = None
     autoplay = True
     is_favorite = False
     progress_url = ""
     if request.user.is_authenticated:
         saved_progress = WatchProgress.objects.filter(user=request.user, episode=current).first()
-        preferences = getattr(request.user, "preferences", None)
         autoplay = getattr(preferences, "autoplay", True)
         is_favorite = Favorite.objects.filter(user=request.user, anime=anime).exists()
         progress_url = current.player_url("player:progress")
@@ -125,7 +143,7 @@ def watch(request, slug, season, episode):
         "skip_segments": getattr(preferences, "skip_segments", False),
         "resume_playback": resume,
         "default_speed": getattr(preferences, "default_speed", "1"),
-        **playback_source(request, current, preferences),
+        **source,
     })
 
 

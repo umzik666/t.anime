@@ -1,0 +1,17 @@
+{% if variant_options %}
+  <nav class="playlist-variants" aria-label="Звуковые дорожки">
+    {% for value, label in variant_options %}<a class="badge{% if variant == value %} selected{% endif %}" href="?variant={{ value }}{% if quality_param %}&amp;quality={{ quality_param }}{% endif %}" data-playback-option{% if variant == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+{% endif %}
+{% if quality_options|length > 1 %}
+  <form method="get" data-quality-form>
+    <input type="hidden" name="variant" value="{{ variant }}">
+    <label class="field">Качество видео
+      <select name="quality">
+        <option value="auto">Авто</option>
+        {% for value, label in quality_options %}<option value="{{ value }}"{% if selected_quality == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn secondary compact">Применить</button></noscript>
+  </form>
+{% endif %}

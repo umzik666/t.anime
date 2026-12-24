@@ -72,6 +72,24 @@ class CatalogTests(TestCase):
         self.assertEqual(response.context["total_genres"], 2)
         self.assertEqual(response.context["anime_count"], 2)
 
+    def test_genres_alphabetical_sort_overrides_directory_order(self):
+        Genre.objects.filter(slug="action").update(directory_order=1)
+        Genre.objects.filter(slug="comedy").update(directory_order=2)
+        response = self.client.get(reverse("anime:genres"), {"sort": "alphabetical"})
+        self.assertEqual([genre.title for genre in response.context["genres"]], ["Комедия", "Экшен"])
+        self.assertContains(response, 'name="sort" value="alphabetical" hidden')
+
+    def test_user_search_keeps_anime_filters_when_sorting(self):
+        response = self.client.get(reverse("core:search"), {
+            "category": "users", "kind": "extra", "period": ["2010-2014", "2015-2019"],
+            "translation": ["dub", "sub"],
+        })
+        for key, value in [
+            ("kind", "extra"), ("period", "2010-2014"), ("period", "2015-2019"),
+            ("translation", "dub"), ("translation", "sub"),
+        ]:
+            self.assertContains(response, f'<input type="hidden" name="{key}" value="{value}">', html=True)
+
     def test_genre_cover_fallbacks_exist_and_preserve_custom_images(self):
         url = reverse("anime:genres")
         genre = Genre.objects.create(title="Пародия", slug="parody")
@@ -80,6 +98,9 @@ class CatalogTests(TestCase):
             self.assertTrue(finders.find(f"images/anime/{filename}"), filename)
         genre.cover_asset = "images/anime/orb.png"
         self.assertEqual(genre.cover_url, static(genre.cover_asset))
+        self.assertEqual(genre.cover_srcset, static("images/anime/orb.png.webp"))
+        genre.cover_asset = "images/custom.png"
+        self.assertEqual(genre.cover_srcset, "")
 
     def test_pagination_keeps_both_genres(self):
         genres = list(self.anime.genres.all())

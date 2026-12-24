@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ title }} · T.Anime{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/account.css' %}?v=3">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/account.css' %}?v=4">{% endblock %}
 {% block extra_js %}<script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container account-layout{% if not request.user.is_authenticated or hide_account_nav %} account-public-layout{% endif %}">

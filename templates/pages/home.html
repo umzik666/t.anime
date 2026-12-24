@@ -41,7 +41,7 @@
         <a class="btn text" href="{{ catalog_url }}?sort=popular">{% include "components/icon.html" with path="icons/ui/forward.svg" %} Все популярные</a>
       </div>
       <div class="anime-grid five">
-        {% for item in popular %}{% include "components/anime_card.html" %}{% endfor %}
+        {% for item in popular %}{% include "components/anime_card.html" with heading_level=3 %}{% endfor %}
       </div>
     </section>
   {% endif %}
@@ -49,7 +49,7 @@
     <section>
       <div class="section-heading"><h2>Недавно добавленные</h2></div>
       <div class="anime-grid five">
-        {% for item in recent %}{% include "components/anime_card.html" %}{% endfor %}
+        {% for item in recent %}{% include "components/anime_card.html" with heading_level=3 %}{% endfor %}
       </div>
     </section>
   {% endif %}

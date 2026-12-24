@@ -11,7 +11,7 @@
   <section class="catalog-results" aria-label="Аниме">
     <form class="catalog-toolbar" method="get" action="{{ catalog_url }}">
       {% for key, value in filter_params %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-      <input type="search" name="q" value="{{ filters.q }}" placeholder="Поиск аниме" aria-label="Поиск аниме">
+      <input type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="Поиск в каталоге" aria-label="Поиск в каталоге">
       <button class="btn secondary" type="button" data-open-dialog="catalog-filters" aria-haspopup="dialog">
         Фильтры {% include "components/icon.html" with path="icons/ui/chevron.svg" %}
       </button>

@@ -14,7 +14,7 @@
     {% for favorite in page_obj %}
       <div class="account-anime-item">
         {% include "components/anime_card.html" with item=favorite.anime %}
-        <form method="post" action="{% url 'anime:favorite' favorite.anime.slug %}">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="{% url 'accounts:favorites' %}"><button class="btn text compact" type="submit">Убрать из избранного</button></form>
+        <form method="post" action="{% url 'anime:favorite' favorite.anime.slug %}">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn text compact" type="submit">Убрать из избранного</button></form>
       </div>
     {% endfor %}
   </div>

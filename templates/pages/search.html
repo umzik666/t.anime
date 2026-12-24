@@ -12,38 +12,47 @@
     <a class="btn secondary{% if filters.category == 'users' %} current{% endif %}"{% if filters.category == 'users' %} aria-current="page"{% endif %} href="{% querystring category='users' page=None sort=None %}">Пользователи {{ category_counts.users }}</a>
   </nav>
   {% if filters.category == 'all' or filters.category == 'anime' %}
-    <section class="surface search-filter-box">
-      <div class="row spread">
-        <h2>Уточнить поиск</h2>
-        <a class="btn secondary" href="{{ search_url }}?q={{ filters.q|urlencode }}&amp;category={{ filters.category }}">Сбросить</a>
-      </div>
+    <button type="button" class="btn secondary search-filter-toggle" data-disclosure aria-expanded="false" aria-controls="search-filters" hidden>
+      {% if filters.kinds or filters.periods or filters.translations %}Изменить фильтры{% else %}Уточнить поиск{% endif %}
+      {% include "components/icon.html" with path="icons/ui/select.svg" %}
+    </button>
+    <section class="surface search-filter-box" id="search-filters">
+      <h2>Уточнить поиск</h2>
       <div class="search-filters">
         <fieldset>
           <legend>Формат релиза</legend>
           <div class="release-formats">
-            <label class="filter-chip"><input type="radio" name="kind" value="" data-submit-on-change{% if not filters.kinds %} checked{% endif %}><span class="btn secondary">Все форматы</span></label>
-            <label class="filter-chip"><input type="radio" name="kind" value="tv" data-submit-on-change{% if 'tv' in filters.kinds %} checked{% endif %}><span class="btn secondary">Сериалы ({{ format_counts.tv|default:0 }})</span></label>
-            <label class="filter-chip"><input type="radio" name="kind" value="movie" data-submit-on-change{% if 'movie' in filters.kinds %} checked{% endif %}><span class="btn secondary">Фильмы ({{ format_counts.movie|default:0 }})</span></label>
-            <label class="filter-chip"><input type="radio" name="kind" value="extra" data-submit-on-change{% if 'ova' in filters.kinds or 'ona' in filters.kinds or 'special' in filters.kinds %} checked{% endif %}><span class="btn secondary">OVA и спецвыпуски ({{ format_counts.extra }})</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value=""{% if not filters.kinds %} checked{% endif %}><span class="btn secondary">Все форматы</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="tv"{% if 'tv' in filters.kinds %} checked{% endif %}><span class="btn secondary">Сериалы ({{ format_counts.tv|default:0 }})</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="movie"{% if 'movie' in filters.kinds %} checked{% endif %}><span class="btn secondary">Фильмы ({{ format_counts.movie|default:0 }})</span></label>
+            <label class="filter-chip"><input type="radio" name="kind" value="extra"{% if 'ova' in filters.kinds or 'ona' in filters.kinds or 'special' in filters.kinds %} checked{% endif %}><span class="btn secondary">OVA и спецвыпуски ({{ format_counts.extra }})</span></label>
           </div>
         </fieldset>
         <fieldset>
           <legend>Период выхода</legend>
           <div class="filter-chips">
             {% for value,label in periods %}
-              <label class="check-field"><input type="checkbox" name="period" value="{{ value }}" data-submit-on-change{% if value in filters.periods %} checked{% endif %}> {{ label }}</label>
+              <label class="check-field"><input type="checkbox" name="period" value="{{ value }}"{% if value in filters.periods %} checked{% endif %}> {{ label }}</label>
             {% endfor %}
           </div>
         </fieldset>
         <fieldset>
           <legend>Озвучка / перевод</legend>
-          <label class="check-field"><input type="checkbox" name="translation" value="dub" data-submit-on-change{% if 'dub' in filters.translations %} checked{% endif %}> Русская озвучка</label>
-          <label class="check-field"><input type="checkbox" name="translation" value="sub" data-submit-on-change{% if 'sub' in filters.translations %} checked{% endif %}> Субтитры</label>
+          <label class="check-field"><input type="checkbox" name="translation" value="dub"{% if 'dub' in filters.translations %} checked{% endif %}> Русская озвучка</label>
+          <label class="check-field"><input type="checkbox" name="translation" value="sub"{% if 'sub' in filters.translations %} checked{% endif %}> Субтитры</label>
         </fieldset>
       </div>
+      <div class="row search-filter-actions">
+        <a class="btn secondary" href="{{ search_url }}?q={{ filters.q|urlencode }}&amp;category={{ filters.category }}">Сбросить</a>
+        <button class="btn primary" type="submit">Применить</button>
+      </div>
     </section>
+  {% else %}
+    {% if filters.kind %}<input type="hidden" name="kind" value="{{ filters.kind }}">{% endif %}
+    {% for period in filters.periods %}<input type="hidden" name="period" value="{{ period }}">{% endfor %}
+    {% for translation in filters.translations %}<input type="hidden" name="translation" value="{{ translation }}">{% endfor %}
+    <noscript><button type="submit" class="btn">Применить</button></noscript>
   {% endif %}
-  <noscript><button type="submit" class="btn">Применить</button></noscript>
   {% if result_count %}
     <section class="search-result-list" aria-label="Результаты поиска">
       <div class="row spread search-result-header">
@@ -112,7 +121,7 @@
   {% else %}
     <section class="surface empty-state search-empty">
       <span class="empty-state-icon">{% include "components/icon.html" with path="icons/ui/search-empty.svg" %}</span>
-      <h2>Ничего не найдено</h2>
+      <h1>Ничего не найдено</h1>
       <p>
         {% if filters.q %}По запросу «{{ filters.q }}» ничего не нашлось.<br>{% endif %}
         {% if suggestion %}Возможно, вы имели в виду «{{ suggestion }}»?{% elif filters.category == "users" %}{% if filters.q %}Проверьте имя пользователя или попробуйте другой запрос.{% else %}Введите имя пользователя в строке поиска.{% endif %}{% elif filters.q %}Проверьте название или снимите часть фильтров.{% else %}Введите название аниме или снимите часть фильтров.{% endif %}

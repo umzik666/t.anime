@@ -48,7 +48,7 @@
     {% endfor %}
   {% else %}
     <div class="account-progress-list">
-      {% for entry in page_obj %}{% include "components/account_progress.html" with show_time=True allow_remove=True %}{% endfor %}
+      {% for entry in page_obj %}{% include "components/account_progress.html" with show_time=True allow_remove=True heading_level=2 %}{% endfor %}
     </div>
   {% endif %}
 {% else %}

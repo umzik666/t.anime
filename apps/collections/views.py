@@ -3,11 +3,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.views import account_page
 from apps.anime.models import Anime
+from apps.core.http import wants_json
 from apps.core.query import contains_text
 
 from .models import AnimeList, AnimeListItem
@@ -97,9 +99,13 @@ def add(request, slug):
     anime = get_object_or_404(Anime, slug=slug)
     form = AddAnimeForm(request.user, request.POST if request.method == "POST" else None)
     if form.is_valid():
-        AnimeListItem.objects.get_or_create(anime_list=form.cleaned_data["anime_list"], anime=anime)
+        _, created = AnimeListItem.objects.get_or_create(anime_list=form.cleaned_data["anime_list"], anime=anime)
+        if wants_json(request):
+            return JsonResponse({"created": created})
         messages.success(request, "Аниме добавлено в список.")
         return redirect(anime)
+    if form.is_bound and wants_json(request):
+        return JsonResponse({"error": "Выберите один из своих списков."}, status=400)
     return account_page(request, "collection_add", title="Добавить в коллекцию", nav="collections", anime=anime, form=form)
 
 

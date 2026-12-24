@@ -83,7 +83,7 @@
 .avatar-dashboard { width: 80px; height: 80px; }
 .avatar-public { width: 100px; height: 100px; }
 .avatar-edit { width: 140px; height: 140px; }
-.account-email { min-width: 0; max-width: 100%; white-space: nowrap; overflow-x: auto; }
+.account-email { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .account-email-row { gap: 16px; }
 .account-email-row > div { min-width: 0; }
 .account-email-row > .btn { flex-shrink: 0; }
@@ -116,7 +116,7 @@
 .notifications-stats { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .notifications-stats > p { min-height: 36px; padding: 6px 10px; border-radius: var(--radius); background: var(--brand-900); color: var(--light-50); }
 .notifications-stats > p:nth-child(2) { background: var(--brand-500); }
-.notifications-stats > p:nth-child(3) { background: var(--error-600); }
+.notifications-stats > p:nth-child(3) { background: var(--danger-hover); }
 @media (max-width: 900px) {
   .settings-locale-grid, .settings-split-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -289,8 +289,6 @@
   color: var(--light-50);
 }
 @media (max-width: 700px) {
-  .account-layout:has(.account-sessions, .account-profile-edit) { grid-template-columns: minmax(0, 1fr); }
-  .account-layout:has(.account-sessions, .account-profile-edit) > .account-nav { position: static; max-height: none; }
   .account-profile-edit { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
@@ -364,10 +362,40 @@
 .auth-safety, .auth-registered-profile { padding: 16px; border-radius: var(--radius); background: var(--background-900); }
 .auth-registered-profile { display: flex; text-align: left; align-items: center; gap: 10px; }
 .auth-registered-profile > div { flex: 1; min-width: 0; }
+.account-nav-toggle.btn { display: none; }
 @media (max-width: 1170px) {
   .account-layout { grid-template-columns: 208px minmax(0, 1fr); }
   .account-nav-link { font-size: var(--small-size); }
   .account-stats { gap: 10px; }
+}
+@media (max-width: 900px) {
+  .account-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .account-main { padding-top: 4px; }
+  .account-nav { position: static; max-height: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-nav-label, .account-nav-exit { grid-column: 1 / -1; }
+  .account-nav-toggle.btn { display: flex; justify-content: space-between; }
+  .account-nav-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .account-nav-toggle:not([hidden])[aria-expanded="false"] + .account-nav { display: none; }
+}
+@media (max-width: 640px) {
+  .account-two, .account-three, .account-collection-grid, .account-dashboard-bottom { grid-template-columns: minmax(0, 1fr); }
+  .account-anime-grid, .account-summary .account-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-summary .account-stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .account-dashboard { gap: 24px; }
+  .account-heading, .account-profile-header, .account-email-row, .account-setting-row, .account-box > .row { flex-wrap: wrap; }
+  .account-profile-header, .account-box { padding: 16px; }
+  .account-profile-header > .btn { width: 100%; }
+  .account-profile-header small { display: block; }
+  .account-dashboard .account-stat { min-height: 110px; padding: 12px; }
+  .account-dashboard .account-stat strong { font-size: 28px; }
+  .account-stat-label { font-size: var(--small-size); }
+  .account-filter select { flex: auto; }
+  .dashboard-resume-meta { flex-wrap: wrap; gap: 4px; }
+  .dashboard-resume > img { width: 25%; height: auto; aspect-ratio: 98 / 138; flex-basis: 25%; }
+  .account-setting-row select { width: 100%; }
+}
+@media (max-width: 420px) {
+  .account-nav { grid-template-columns: minmax(0, 1fr); }
 }
 
 .billing-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; border-radius: var(--radius); background: var(--background-800); }

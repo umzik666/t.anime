@@ -1,12 +1,12 @@
 @font-face {
   font-family: "Geologica";
-  src: url("../fonts/geologica.ttf") format("truetype");
+  src: url("../fonts/geologica.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: "Google Sans Flex";
-  src: url("../fonts/google-sans-flex.ttf") format("truetype");
+  src: url("../fonts/google-sans-flex.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -44,13 +44,13 @@
 }
 @font-face {
   font-family: "Comic Relief";
-  src: url("../fonts/comic-relief-regular.ttf") format("truetype");
+  src: url("../fonts/comic-relief-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "Comic Relief";
-  src: url("../fonts/comic-relief-bold.ttf") format("truetype");
+  src: url("../fonts/comic-relief-bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }

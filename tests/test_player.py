@@ -3,7 +3,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.anime.models import Anime, Episode, EpisodeSource, Season
+from apps.anime.models import Anime, Episode, EpisodeSource, Favorite, Season
 from apps.player.models import WatchProgress
 
 
@@ -71,6 +71,25 @@ class PlayerTests(TestCase):
         placeholder = self.client.get(self.next_episode.get_absolute_url())
         self.assertContains(placeholder, "<h1>Тест — 2 серия</h1>", html=True)
 
+    def test_playback_options_match_html_and_preserve_explicit_auto_quality(self):
+        self.client.force_login(self.user)
+        self.user.preferences.video_quality = "360"
+        self.user.preferences.save()
+        low, high = [
+            EpisodeSource.objects.create(episode=self.episode, track="1", quality=q, video_asset="media/demo.mp4")
+            for q in (360, 1080)
+        ]
+        url = self.episode.get_absolute_url()
+        headers = {"Accept": "application/json"}
+        fallback = self.client.get(url, {"quality": "720"}, headers=headers)
+        self.assertIn("Accept", fallback["Vary"])
+        self.assertEqual(fallback.json()["url"], low.video_url_for(self.episode))
+        self.assertIn('value="360" selected', fallback.json()["options"])
+        auto = self.client.get(url, {"quality": "auto"}, headers=headers).json()
+        self.assertEqual(auto["url"], high.video_url_for(self.episode))
+        self.assertIn("quality=auto", auto["suffix"])
+        self.assertContains(self.client.get(url + auto["suffix"]), high.video_url_for(self.episode))
+
     def test_watch_and_detail_share_favorite_state(self):
         self.client.force_login(self.user)
         anime = self.episode.season.anime
@@ -78,19 +97,41 @@ class PlayerTests(TestCase):
         favorite = reverse("anime:favorite", args=[anime.slug])
         inactive = self.client.get(watch)
         self.assertContains(inactive, 'aria-pressed="false"')
-        self.assertContains(inactive, "/static/icons/ui/favorite.svg")
-        self.assertNotContains(inactive, "/static/icons/ui/heart-active.svg")
+        self.assertContains(inactive, 'src="/static/icons/ui/favorite.svg"')
+        self.assertNotContains(inactive, 'src="/static/icons/ui/heart-active.svg"')
 
         self.assertRedirects(self.client.post(favorite, {"action": "add", "next": watch}), watch)
         active = self.client.get(watch)
         self.assertContains(active, 'aria-pressed="true"')
-        self.assertContains(active, "/static/icons/ui/heart-active.svg")
-        self.assertContains(self.client.get(anime.get_absolute_url()), "/static/icons/ui/heart-active.svg")
+        self.assertContains(active, 'src="/static/icons/ui/heart-active.svg"')
+        self.assertContains(self.client.get(anime.get_absolute_url()), 'src="/static/icons/ui/heart-active.svg"')
 
         self.assertRedirects(self.client.post(favorite, {"action": "remove", "next": watch}), watch)
         inactive_again = self.client.get(watch)
-        self.assertNotContains(inactive_again, "/static/icons/ui/heart-active.svg")
+        self.assertNotContains(inactive_again, 'src="/static/icons/ui/heart-active.svg"')
         self.assertContains(inactive_again, 'aria-pressed="false"')
+
+    def test_favorite_fetch_returns_saved_state_without_redirecting(self):
+        self.client.force_login(self.user)
+        anime = self.episode.season.anime
+        url = reverse("anime:favorite", args=[anime.slug])
+        for page in (self.episode.get_absolute_url(), anime.get_absolute_url()):
+            self.assertContains(self.client.get(page), "data-favorite-form")
+        for action in ("add", "add", "remove", "remove"):
+            response = self.client.post(url, {
+                "action": action, "next": self.episode.get_absolute_url(),
+            }, headers={"Accept": "application/json"})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"is_favorite": action == "add"})
+            self.assertEqual(Favorite.objects.filter(user=self.user, anime=anime).exists(), action == "add")
+
+    def test_favorite_fetch_still_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        url = reverse("anime:favorite", args=["anime"])
+        response = client.post(url, {"action": "add"}, headers={"Accept": "application/json"})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Favorite.objects.exists())
 
     def test_player_uses_and_updates_authenticated_preferences(self):
         original = EpisodeSource.objects.create(episode=self.episode, track="3", quality=360, video_asset="media/demo.mp4")

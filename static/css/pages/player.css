@@ -68,6 +68,8 @@
 .watch-facts dt { color: var(--light-300); }
 .watch-playlist { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 27px 16px 26px; }
 .playlist-header { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--background-700); }
+[data-playback-options] { display: grid; gap: 8px; }
+[data-playback-options][aria-busy="true"] { cursor: progress; }
 .watch-playlist h2 { font-size: var(--h3-size); line-height: 22px; }
 .watch-playlist select { width: 100%; font-family: var(--font-heading); }
 .playlist-variants { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 4px; }
@@ -109,7 +111,8 @@
   .watch-meta { gap: 4px 8px; }
   .watch-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 4px 8px; }
   .watch-actions .btn { font-size: 13px; padding-inline: 4px; }
-  .watch-actions .btn.icon-button { width: 100%; }
+  .watch-actions .btn.icon-button { width: 100%; gap: 5px; }
+  .watch-actions .icon-button[aria-label]::after { content: attr(aria-label); }
   .watch-facts { font-size: var(--small-size); line-height: 17px; }
   .video-big-play.btn { width: 48px; height: 48px; top: 39%; }
   .video-panel { inset: auto 0 0; padding: 6px 8px; gap: 5px; }

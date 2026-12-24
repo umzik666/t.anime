@@ -1,11 +1,13 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Case, Count, F, Q, When
+from django.db.models import Case, Count, F, Max, Q, When
 from django.db.models.functions import Collate, Upper
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.accounts.services import safe_next
+from apps.core.http import wants_json
 from apps.core.query import contains_text
 
 from .models import Anime, Episode, Favorite, Genre
@@ -161,7 +163,9 @@ def genres(request):
         result = result.filter(directory_order__isnull=False)
     if request.GET.get("sort") == "popular":
         result = result.order_by("-anime_count", "title")
-    elif request.GET.get("sort") != "alphabetical":
+    elif request.GET.get("sort") == "alphabetical":
+        result = result.order_by("title", "pk")
+    else:
         result = result.order_by("directory_order", "pk")
     return render(request, "pages/genres.html", {
         "genres": result,
@@ -215,6 +219,7 @@ def detail(request, slug):
     is_favorite = False
     my_review = None
     if request.user.is_authenticated:
+        reviews = reviews.annotate(my_vote=Max("likes__value", filter=Q(likes__user=request.user)))
         my_review = Review.objects.filter(user=request.user, anime=anime).first()
         is_favorite = Favorite.objects.filter(user=request.user, anime=anime).exists()
     return render(request, "pages/anime_detail.html", {
@@ -239,12 +244,15 @@ def detail(request, slug):
 @require_POST
 def favorite(request, slug):
     anime = get_object_or_404(Anime, slug=slug)
-    if request.POST.get("action") == "remove":
+    action = request.POST.get("action")
+    if action == "remove":
         Favorite.objects.filter(anime=anime, user=request.user).delete()
-    elif request.POST.get("action") == "add":
-        Favorite.objects.get_or_create(anime=anime, user=request.user)
+        is_favorite = False
     else:
         favorite, created = Favorite.objects.get_or_create(anime=anime, user=request.user)
-        if not created:
+        is_favorite = action == "add" or created
+        if not is_favorite:
             favorite.delete()
+    if wants_json(request):
+        return JsonResponse({"is_favorite": is_favorite})
     return redirect(safe_next(request, request.POST.get("next")) or anime)

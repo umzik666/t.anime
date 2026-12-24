@@ -6,7 +6,7 @@
     </div>
     <div class="anime-card-meta">
       <div>
-        <h3>{{ item.card_title }}</h3>
+        <h{{ heading_level|default:2 }}>{{ item.card_title }}</h{{ heading_level|default:2 }}>
         <div class="row spread anime-card-year">
           <span>{{ item.year }}</span>
           <span class="rating">{% include "components/icon.html" with path="icons/ui/card-star.svg" %} {{ item.rating|floatformat:"1u" }}</span>

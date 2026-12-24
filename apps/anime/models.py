@@ -1,14 +1,25 @@
+from functools import lru_cache
+
 from django.conf import settings
+from django.contrib.staticfiles import finders
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.templatetags.static import static
 from django.urls import reverse
 
 
+@lru_cache(maxsize=128)
+def web_asset(asset):
+    """Use a smaller copy when one ships with the demo catalog."""
+    if asset.startswith("images/anime/") and finders.find(f"{asset}.webp"):
+        return f"{asset}.webp"
+    return asset
+
+
 def media_or_static(upload, asset):
     if upload:
         return upload.url
-    return static(asset) if asset else ""
+    return static(web_asset(asset)) if asset else ""
 
 
 class Genre(models.Model):
@@ -45,11 +56,18 @@ class Genre(models.Model):
         return self.title
 
     @property
-    def cover_url(self):
-        if self.cover_asset:
-            return static(self.cover_asset)
+    def cover_path(self):
         filename = self.DEFAULT_COVERS.get(self.slug, "action.png")
-        return static(f"images/anime/{filename}")
+        return self.cover_asset or f"images/anime/{filename}"
+
+    @property
+    def cover_url(self):
+        return static(self.cover_path)
+
+    @property
+    def cover_srcset(self):
+        asset = web_asset(self.cover_path)
+        return static(asset) if asset != self.cover_path else ""
 
 
 class Studio(models.Model):

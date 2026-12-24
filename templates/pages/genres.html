@@ -16,6 +16,7 @@
     </dl>
   </section>
   <form method="get" action="{{ genres_url }}" class="row genres-toolbar">
+    <button type="submit" name="sort" value="{{ request.GET.sort }}" hidden>Найти</button>
     <button class="btn {% if not request.GET.sort %}primary{% else %}secondary{% endif %}" name="sort" value="" aria-pressed="{% if not request.GET.sort %}true{% else %}false{% endif %}">Все ({{ total_genres }})</button>
     <button class="btn {% if request.GET.sort == 'popular' %}primary{% else %}secondary{% endif %}" name="sort" value="popular" aria-pressed="{% if request.GET.sort == 'popular' %}true{% else %}false{% endif %}">Популярные</button>
     <button class="btn {% if request.GET.sort == 'alphabetical' %}primary{% else %}secondary{% endif %}" name="sort" value="alphabetical" aria-pressed="{% if request.GET.sort == 'alphabetical' %}true{% else %}false{% endif %}">По алфавиту</button>
@@ -26,7 +27,7 @@
       {% for genre in genres %}
         <a class="surface genre-card" href="{{ catalog_url }}?genre={{ genre.slug }}">
           <div class="genre-card-cover">
-            <img src="{{ genre.cover_url }}" alt="" width="356" height="200"{% if forloop.counter > 3 %} loading="lazy"{% endif %}>
+            <img src="{{ genre.cover_url }}"{% if genre.cover_srcset %} srcset="{{ genre.cover_srcset }}"{% endif %} alt="" width="356" height="200"{% if forloop.counter > 3 %} loading="lazy"{% endif %}>
           </div>
           <div class="genre-card-copy">
             <h2>{{ genre.title }}{% if genre.english_title %} ({{ genre.english_title }}){% endif %}</h2>

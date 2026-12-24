@@ -1,0 +1,27 @@
+<dialog class="modal" id="save-anime" aria-labelledby="save-anime-title">
+  <button class="modal-close" type="button" data-close-dialog aria-label="Закрыть">{% include "components/icon.html" with path="icons/close.svg" %}</button>
+  {% if request.user.is_authenticated %}
+    <h2 id="save-anime-title">Добавить в коллекцию</h2>
+    {% with lists=request.user.anime_lists.all %}
+      {% if lists %}
+        <form class="stack" method="post" action="{% url 'collections:add' anime.slug %}" data-collection-form>
+          {% csrf_token %}
+          <label class="field">Мой список
+            <select name="anime_list" required autofocus>
+              {% for list in lists %}<option value="{{ list.pk }}">{{ list.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="save-status small" role="status" data-save-status></div>
+          <button class="btn primary" type="submit">Добавить</button>
+        </form>
+      {% else %}
+        <p>Создайте первый список, чтобы добавить в него аниме.</p>
+        <a class="btn primary" href="{% url 'collections:create' %}">Создать список</a>
+      {% endif %}
+    {% endwith %}
+  {% else %}
+    <h2 id="save-anime-title">Сохранить аниме</h2>
+    <p>Войдите в аккаунт, чтобы добавлять аниме в избранное и коллекции.</p>
+    <a class="btn primary" data-save-login href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Войти</a>
+  {% endif %}
+</dialog>

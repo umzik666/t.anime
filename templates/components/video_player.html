@@ -4,7 +4,7 @@
   <div class="video-player" data-player{% if progress_url %} data-progress-url="{{ progress_url }}"{% endif %} data-position="{{ initial_position|default:0|floatformat:'-2u' }}" data-speed="{{ initial_speed|default:1|floatformat:'-2u' }}"{% if next_url %} data-next-url="{{ next_url }}"{% endif %} data-previous-url="{{ previous_url }}" data-intro-end="{{ media_episode.intro_end|default:0|floatformat:'-2u' }}" data-outro-start="{{ media_episode.outro_start|default:0|floatformat:'-2u' }}">
     {% if progress_url %}<div hidden>{% csrf_token %}</div>{% endif %}
     <video controls preload="metadata" playsinline{% if poster_url %} poster="{{ poster_url }}"{% endif %} src="{{ video_url }}">
-      {% if playback_demo and variant == "2" %}<track kind="captions" src="{% static 'media/preview.ru.vtt' %}" srclang="ru" label="Русский" default>{% endif %}
+      {% if playback_demo %}<track kind="captions" src="{% static 'media/preview.ru.vtt' %}" srclang="ru" label="Русский"{% if variant == "2" %} default{% endif %}>{% endif %}
     </video>
     <button type="button" class="btn primary video-big-play" data-play aria-label="Воспроизвести" title="Воспроизвести">
       {% include "components/icon.html" with path="icons/ui/play.svg" %}

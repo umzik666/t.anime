@@ -15,7 +15,7 @@ class VideoPlayer {
     this.lastSave = Date.now();
     this.savedPosition = Number(element.dataset.position) || 0;
     const seekTime = Number(new URLSearchParams(location.hash.slice(1)).get("t"));
-    if (this.workspace && seekTime > 0) {
+    if (seekTime > 0 && Number.isFinite(seekTime)) {
       this.savedPosition = seekTime;
       history.replaceState(null, "", location.pathname + location.search);
     }
@@ -41,6 +41,12 @@ class VideoPlayer {
     const playlist = this.workspace?.querySelector(".playlist-episodes");
     const selected = playlist?.querySelector(".selected");
     if (selected) {
+      selected.addEventListener("click", (event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        element.scrollIntoView({ block: "center" });
+        element.querySelector(".video-toolbar [data-play]")?.focus({ preventScroll: true });
+      });
       const offset = selected.getBoundingClientRect().top - playlist.getBoundingClientRect().top;
       if (offset + selected.offsetHeight > playlist.clientHeight) {
         playlist.scrollTop = offset - (playlist.clientHeight - selected.offsetHeight) / 2;
@@ -85,20 +91,19 @@ class VideoPlayer {
     element.querySelector("[data-next]")?.addEventListener("click", () => this.navigate(element.dataset.nextUrl));
     selectSeason?.addEventListener("change", () => this.navigate(selectSeason.value));
 
-    this.workspace?.querySelectorAll("[data-playback-option]").forEach((link) => {
-      link.addEventListener("click", (event) => {
-        if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        event.preventDefault();
-        if (link.getAttribute("aria-current") !== "true") this.changeSource(link.href);
-      });
-    });
-    const qualityForm = this.workspace?.querySelector("[data-quality-form]");
-    qualityForm?.addEventListener("change", () => qualityForm.requestSubmit());
-    qualityForm?.addEventListener("submit", (event) => {
+    const options = this.workspace?.querySelector("[data-playback-options]");
+    options?.addEventListener("click", (event) => {
+      const link = event.target.closest("[data-playback-option]");
+      if (!link || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
-      const url = new URL(qualityForm.action, window.location.href);
-      url.search = new URLSearchParams(new FormData(qualityForm)).toString();
-      this.changeSource(url);
+      if (!link.hasAttribute("aria-current") || this.sourceRequest) this.changeSource(link.href, options);
+    });
+    options?.addEventListener("change", (event) => event.target.form?.requestSubmit());
+    options?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const url = new URL(event.target.action);
+      url.search = new URLSearchParams(new FormData(event.target));
+      this.changeSource(url, options);
     });
 
     seek.addEventListener("input", () => {
@@ -190,8 +195,10 @@ class VideoPlayer {
 
   restore() {
     const { video } = this;
-    if (this.savedPosition > 0 && Number.isFinite(video.duration) && this.savedPosition < video.duration) {
-      video.currentTime = this.savedPosition;
+    const position = this.resumeAt ?? this.savedPosition;
+    this.resumeAt = null;
+    if (position > 0 && Number.isFinite(video.duration) && position < video.duration) {
+      video.currentTime = position;
     }
     this.paint();
   }
@@ -297,15 +304,65 @@ class VideoPlayer {
     return this.saving;
   }
 
-  async changeSource(path) {
-    window.clearTimeout(this.advanceTimer);
-    const url = new URL(path, window.location.href);
-    if (!this.video.paused) url.searchParams.set("autoplay", "1");
-    if (this.video.currentTime > 0) url.hash = "t=" + this.video.currentTime.toFixed(2);
-    this.video.pause();
-    await this.saving;
-    await this.save();
-    window.location.assign(url);
+  async changeSource(path, options) {
+    this.sourceRequest?.abort();
+    const request = new AbortController();
+    this.sourceRequest = request;
+    options.setAttribute("aria-busy", "true");
+    try {
+      const response = await fetch(path, { headers: { Accept: "application/json" }, signal: request.signal });
+      if (!response.ok) throw new Error("Source unavailable");
+      const source = await response.json();
+      if (request.signal.aborted) return;
+      if (!source.url || !source.options) throw new Error("No source");
+      const { video } = this;
+      const replaceMedia = video.getAttribute("src") !== source.url;
+      if (replaceMedia) {
+        // Keep playing the current file if the target is missing or inaccessible.
+        const media = await fetch(source.url, { method: "HEAD", signal: request.signal });
+        if (!media.ok || !media.headers.get("Content-Type")?.startsWith("video/")) {
+          throw new Error("Video unavailable");
+        }
+      }
+
+      const focused = options.contains(document.activeElement);
+      const focusQuality = document.activeElement.matches("select");
+      options.innerHTML = source.options;
+      if (focused) {
+        const target = focusQuality && options.querySelector("select");
+        (target || options.querySelector("[aria-current]"))?.focus({ preventScroll: true });
+      }
+      this.element.querySelector(".video-badge").textContent = source.label;
+      this.element.querySelector(".video-resolution").textContent = source.resolution;
+      const trackLabel = this.workspace.querySelector("[data-track-label]");
+      if (trackLabel) trackLabel.textContent = source.label.toLowerCase();
+      history.replaceState(history.state, "", location.pathname + source.suffix);
+      this.workspace.querySelectorAll(".episode-card, [data-episode-link]").forEach((link) => {
+        link.search = source.suffix;
+      });
+      this.workspace.querySelectorAll("[data-go-on-change] option").forEach((option) => {
+        option.value = option.value.split("?")[0] + source.suffix;
+      });
+
+      this.status.hidden = true;
+      if (video.textTracks[0]) video.textTracks[0].mode = source.captions ? "showing" : "disabled";
+      if (replaceMedia) {
+        const playing = !video.paused;
+        this.resumeAt = this.resumeAt ?? video.currentTime;
+        video.defaultPlaybackRate = video.playbackRate;
+        video.src = source.url;
+        if (playing) await video.play();
+      }
+    } catch {
+      if (request.signal.aborted) return;
+      options.querySelector("form")?.reset();
+      this.notice("Не удалось переключить дорожку или качество. Попробуйте ещё раз.");
+    } finally {
+      if (request === this.sourceRequest) {
+        this.sourceRequest = null;
+        options.removeAttribute("aria-busy");
+      }
+    }
   }
 
   navigate(path, autoStart = false) {

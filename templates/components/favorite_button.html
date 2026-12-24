@@ -1,0 +1,14 @@
+{% load static %}
+<form method="post" action="{% url 'anime:favorite' anime.slug %}" data-favorite-form
+      {% if not compact %}class="detail-favorite"{% endif %}
+      data-active-icon="{% static 'icons/ui/heart-active.svg' %}" data-inactive-icon="{% static inactive_icon %}">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="{% if is_favorite %}remove{% else %}add{% endif %}">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn {% if compact %}icon-button watch-favorite{% else %}secondary{% endif %}" type="submit"
+          {% if compact %}aria-label="Избранное"{% endif %} aria-pressed="{{ is_favorite|yesno:'true,false' }}"
+          title="{% if is_favorite %}Убрать из избранного{% else %}В избранное{% endif %}">
+    {% if is_favorite %}{% include "components/icon.html" with path="icons/ui/heart-active.svg" %}{% else %}{% include "components/icon.html" with path=inactive_icon %}{% endif %}
+    {% if not compact %}<span>{% if is_favorite %}В избранном{% else %}В избранное{% endif %}</span>{% endif %}
+  </button>
+</form>

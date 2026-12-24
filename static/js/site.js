@@ -17,9 +17,12 @@ document.addEventListener("click", (event) => {
   if (event.target.closest("[data-close-dialog]")) event.target.closest("dialog")?.close();
 
   const opener = event.target.closest("[data-open-dialog]");
-  if (opener) {
+  if (opener && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     const dialog = document.getElementById(opener.dataset.openDialog);
-    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+    if (dialog instanceof HTMLDialogElement && !dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
   }
 
   const backdrop = pressedBackdrop;

@@ -20,9 +20,10 @@
   <div class="review-actions row wrap">
     <span class="small muted">Полезный отзыв?</span>
     {% if request.user.is_authenticated %}
-      <form method="post" action="{% url 'reviews:like' review.pk %}">{% csrf_token %}
-        <button class="btn text compact" type="submit" name="vote" value="like">Да ({{ review.num_likes|default:"0" }})</button> /
-        <button class="btn text compact" type="submit" name="vote" value="dislike">Нет ({{ review.num_dislikes }})</button>
+      <form method="post" action="{% url 'reviews:like' review.pk %}" data-vote-form>{% csrf_token %}
+        <button class="btn text compact" type="submit" name="vote" value="like" aria-pressed="{% if review.my_vote == 1 %}true{% else %}false{% endif %}">Да (<span>{{ review.num_likes }}</span>)</button> /
+        <button class="btn text compact" type="submit" name="vote" value="dislike" aria-pressed="{% if review.my_vote == -1 %}true{% else %}false{% endif %}">Нет (<span>{{ review.num_dislikes }}</span>)</button>
+        <span class="save-status" role="status" data-save-status></span>
       </form>
       {% if request.user.pk == review.user_id %}
         <a class="btn text compact" href="{% url 'reviews:edit' review.pk %}">Редактировать</a>
@@ -48,11 +49,12 @@
     <div class="stack">
       {% for comment in review.comments.all %}
         <div><strong>{{ comment.user.username }}</strong><div>{{ comment.text|linebreaks }}</div></div>
-      {% empty %}<p class="muted">Комментариев пока нет.</p>{% endfor %}
+      {% empty %}<p class="muted" data-empty-comments>Комментариев пока нет.</p>{% endfor %}
       {% if request.user.is_authenticated %}
-        <form method="post" action="{% url 'reviews:comment' review.pk %}" class="stack">{% csrf_token %}
-          <label class="field">Ваш комментарий<textarea name="text" rows="2" maxlength="2000" required></textarea></label>
+        <form method="post" action="{% url 'reviews:comment' review.pk %}" class="stack" data-comment-form>{% csrf_token %}
+          <label class="field">Ваш комментарий<textarea name="text" rows="2" maxlength="1000" required></textarea></label>
           <div><button class="btn secondary">Отправить</button></div>
+          <div class="save-status" role="status" data-save-status></div>
         </form>
       {% endif %}
     </div>

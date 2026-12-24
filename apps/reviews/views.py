@@ -4,11 +4,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, Count, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.views import account_page
 from apps.anime.models import Anime
+from apps.core.http import wants_json
 from apps.core.query import contains_text
 from apps.notifications.models import Notification
 
@@ -119,6 +121,12 @@ def like(request, pk):
             else:
                 vote.value = value
                 vote.save(update_fields=["value"])
+        if wants_json(request):
+            counts = review.likes.aggregate(
+                like=Count("pk", filter=Q(value=ReviewLike.Value.LIKE)),
+                dislike=Count("pk", filter=Q(value=ReviewLike.Value.DISLIKE)),
+            )
+            return JsonResponse({"counts": counts, "vote": vote.value if vote.pk else None})
     return redirect(f"{review.anime.get_absolute_url()}#review-{review.pk}")
 
 
@@ -130,14 +138,19 @@ def comment(request, pk):
     link = f"{review.anime.get_absolute_url()}#review-{review.pk}"
     if form.is_valid():
         with transaction.atomic():
-            form.save()
+            comment = form.save()
             if review.user_id != request.user.pk and review.user.preferences.notify_reviews:
                 Notification.objects.create(
                     user=review.user, category=Notification.Category.REVIEW,
                     title="Новый комментарий", body=f"@{request.user.username} ответил на ваш отзыв.",
                     link=link,
                 )
+        if wants_json(request):
+            return JsonResponse({"username": request.user.username, "text": comment.text})
         messages.success(request, "Комментарий опубликован.")
     else:
-        messages.error(request, "Введите комментарий длиной до 1000 символов.")
+        error = "Введите комментарий длиной до 1000 символов."
+        if wants_json(request):
+            return JsonResponse({"error": error}, status=400)
+        messages.error(request, error)
     return redirect(link)
