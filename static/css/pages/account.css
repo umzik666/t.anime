@@ -32,6 +32,7 @@
 .account-heading { gap: 16px; align-items: start; }
 .account-heading h1 + p { margin-top: 6px; }
 .account-heading :is(.btn, .badge) { flex: 0 0 auto; }
+.account-heading > h1 + .badge { align-self: center; }
 .account-box { padding: 20px; min-width: 0; }
 .account-box h2 { font-size: var(--body-size); }
 .account-box h2 .icon { width: 18px; height: 18px; }
@@ -106,6 +107,7 @@
 .settings-locale-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .settings-split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .settings-playback { padding-top: 16px; border-top: 1px solid var(--background-700); }
+.settings-playback .account-setting-row:first-child { border-top: 0; padding-top: 0; }
 .settings-save-bar, .settings-save-actions { gap: 12px; }
 .settings-save-actions { margin-inline-start: auto; max-width: 100%; }
 .settings-save-actions .btn { max-width: 100%; min-height: 42px; white-space: nowrap; }

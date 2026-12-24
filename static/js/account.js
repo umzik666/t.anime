@@ -1,11 +1,11 @@
-document.querySelectorAll(".account-password-toggle").forEach((button) => {
-  button.addEventListener("click", () => {
-    const field = button.parentElement.querySelector("input");
-    const showing = field.type === "password";
-    field.type = showing ? "text" : "password";
-    button.setAttribute("aria-pressed", String(showing));
-    button.setAttribute("aria-label", showing ? "Скрыть пароль" : "Показать пароль");
-  });
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".account-password-toggle");
+  if (!button) return;
+  const field = button.parentElement.querySelector("input");
+  const showing = field.type === "password";
+  field.type = showing ? "text" : "password";
+  button.setAttribute("aria-pressed", String(showing));
+  button.setAttribute("aria-label", showing ? "Скрыть пароль" : "Показать пароль");
 });
 
 document.querySelectorAll("[data-code-input]").forEach((wrapper) => {
@@ -85,11 +85,87 @@ document.querySelectorAll("[data-resend]").forEach((form) => {
   const interval = setInterval(tick, 1000);
 });
 
-const profileAvatar = document.querySelector("[data-profile-avatar]");
-const profileAvatarFilename = document.querySelector("[data-profile-avatar-filename]");
-if (profileAvatar && profileAvatarFilename) {
-  profileAvatar.addEventListener("change", () => {
-    profileAvatarFilename.textContent = profileAvatar.files[0]?.name || "";
+document.addEventListener("change", (event) => {
+  if (!event.target.matches("[data-profile-avatar]")) return;
+  const filename = document.querySelector("[data-profile-avatar-filename]");
+  if (filename) filename.textContent = event.target.files[0]?.name || "";
+});
+
+const accountNav = document.querySelector("#account-nav");
+if (accountNav) {
+  const links = [...accountNav.querySelectorAll("a.account-nav-link")];
+  const addressOf = ({ pathname, search }) => pathname + search;
+  let shownAddress = addressOf(window.location);
+  let request = null;
+
+  const markCurrent = (current) => {
+    links.forEach((link) => {
+      link.classList.toggle("active", link === current);
+      if (link === current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  };
+
+  const fetchPage = async (url, signal) => {
+    const response = await fetch(url, { signal });
+    if (!response.ok || response.redirected) return null;
+    const page = new DOMParser().parseFromString(await response.text(), "text/html");
+    return page.querySelector("#account-nav") && page.querySelector(".account-main") ? page : null;
+  };
+
+  const showPage = (page) => {
+    const content = document.querySelector("#content");
+    const notices = page.querySelector("#content > .notices");
+    document.title = page.title;
+    content.querySelector(":scope > .notices")?.remove();
+    if (notices) content.prepend(document.importNode(notices, true));
+    document.querySelector(".account-main").replaceWith(document.importNode(page.querySelector(".account-main"), true));
+    document.querySelector(".account-nav-toggle")?.setAttribute("aria-expanded", "false");
+  };
+
+  const openSection = async (link, { back = false, scroll = 0 } = {}) => {
+    request?.abort();
+    const current = new AbortController();
+    request = current;
+    markCurrent(link);
+    let page = null;
+    try {
+      page = await fetchPage(link.href, current.signal);
+    } catch {
+      page = null;
+    }
+    if (current.signal.aborted) return;
+    if (!page) {
+      if (back) window.location.reload();
+      else window.location.assign(link.href);
+      return;
+    }
+    if (!back && addressOf(link) !== shownAddress) {
+      history.replaceState({ scroll: window.scrollY }, "");
+      history.pushState(null, "", link.href);
+    }
+    shownAddress = addressOf(link);
+    showPage(page);
+    window.scrollTo({ top: scroll, behavior: "instant" });
+  };
+
+  accountNav.addEventListener("click", (event) => {
+    const link = event.target.closest("a.account-nav-link");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openSection(link);
+  });
+
+  window.addEventListener("popstate", (event) => {
+    const address = addressOf(window.location);
+    const link = links.find((item) => addressOf(item) === address);
+    if (address === shownAddress) {
+      request?.abort();
+      if (link) markCurrent(link);
+      return;
+    }
+    if (link) openSection(link, { back: true, scroll: event.state?.scroll || 0 });
+    else window.location.reload();
   });
 }
 

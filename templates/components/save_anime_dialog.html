@@ -16,7 +16,7 @@
         </form>
       {% else %}
         <p>Создайте первый список, чтобы добавить в него аниме.</p>
-        <a class="btn primary" href="{% url 'collections:create' %}">Создать список</a>
+        <a class="btn primary" href="{% url 'collections:create' %}" data-load-dialog aria-haspopup="dialog">Создать список</a>
       {% endif %}
     {% endwith %}
   {% else %}

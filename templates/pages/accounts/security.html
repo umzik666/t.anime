@@ -10,16 +10,16 @@
     <div class="row">{% include "components/icon.html" with path="icons/shield-checkmark.svg" %}<h2>Двухфакторная защита (2FA)</h2></div>
     {% if request.user.profile.totp_secret %}
       <p class="muted">Вход защищён кодом из приложения-аутентификатора.</p>
-      <div><a class="btn secondary" href="{% url 'accounts:disable_otp' %}">Отключить 2FA</a></div>
+      <div><a class="btn secondary" href="{% url 'accounts:disable_otp' %}" data-load-dialog aria-haspopup="dialog">Отключить 2FA</a></div>
     {% else %}
       <p class="muted">Включите подтверждение входа через приложение-аутентификатор.</p>
-      <div><a class="btn primary" href="{% url 'accounts:setup_otp' %}">Настроить 2FA</a></div>
+      <div><a class="btn primary" href="{% url 'accounts:setup_otp' %}" data-load-dialog aria-haspopup="dialog">Настроить 2FA</a></div>
     {% endif %}
   </section>
   <section class="surface account-box stack">
     <div class="row">{% include "components/icon.html" with path="icons/key.svg" %}<h2>Основной пароль</h2></div>
     <p class="muted">{% if request.user.password_changed_at %}Изменён {{ request.user.password_changed_at|date:request.user.preferences.date_format }}{% elif request.user.has_usable_password %}Пароль установлен{% else %}Аккаунт Google{% endif %}</p>
-    <div>{% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:password_change' %}">Сменить пароль</a>{% else %}<a class="btn secondary" href="{% url 'accounts:password_reset' %}">Установить пароль</a>{% endif %}</div>
+    <div>{% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:password_change' %}" data-load-dialog aria-haspopup="dialog">Сменить пароль</a>{% else %}<a class="btn secondary" href="{% url 'accounts:password_reset' %}">Установить пароль</a>{% endif %}</div>
   </section>
 </div>
 <section class="account-box stack account-sessions">
@@ -83,11 +83,11 @@
 {% endif %}
 <section class="surface account-box row spread account-email-row">
   <div><h2>Электронная почта</h2><p class="muted account-email">{{ request.user.email }}</p></div>
-  {% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:email_change' %}">Изменить адрес</a>{% endif %}
+  {% if request.user.has_usable_password %}<a class="btn secondary" href="{% url 'accounts:email_change' %}" data-load-dialog aria-haspopup="dialog">Изменить адрес</a>{% endif %}
 </section>
 <section class="surface account-box row spread">
   <div><h2>Удаление аккаунта</h2><p class="muted">Профиль и связанные с ним данные будут удалены.</p></div>
-  <a class="btn danger" href="{% url 'accounts:delete_account' %}">Удалить аккаунт</a>
+  <a class="btn danger" href="{% url 'accounts:delete_account' %}"{% if request.user.has_usable_password %} data-load-dialog aria-haspopup="dialog"{% endif %}>Удалить аккаунт</a>
 </section>
 {% if modal %}
   {% url 'accounts:security' as cancel_url %}
