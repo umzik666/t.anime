@@ -5,7 +5,7 @@
     <div><h1>Уведомления</h1><p class="muted">Новые серии, ответы на отзывы, подписка и события аккаунта.</p></div>
     <div class="row wrap notifications-actions">
       {% if stats.unread %}<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn secondary compact" type="submit">{% include "components/icon.html" with path="icons/checkmark.svg" %}Отметить всё прочитанным</button></form>{% endif %}
-      <a class="btn secondary compact" href="{% url 'notifications:settings' %}">{% include "components/icon.html" with path="icons/settings.svg" %}Настройки уведомлений</a>
+      <a class="btn secondary compact" href="{% url 'notifications:settings' %}" data-load-dialog aria-haspopup="dialog">{% include "components/icon.html" with path="icons/settings.svg" %}Настройки уведомлений</a>
       {% if stats.total %}<button class="btn text compact" type="button" data-open-dialog="notice-clear">{% include "components/icon.html" with path="icons/trash.svg" %}Очистить все</button>{% endif %}
     </div>
   </header>

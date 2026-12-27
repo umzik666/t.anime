@@ -5,7 +5,7 @@
   {% csrf_token %}{% include "components/account_fields.html" %}
   <div class="row">
     <button class="btn primary" type="submit"{% if not form.anime_list.field.queryset %} disabled{% endif %}>Добавить</button>
-    <a class="btn secondary" href="{% url 'collections:create' %}">Создать список</a>
+    <a class="btn secondary" href="{% url 'collections:create' %}" data-load-dialog aria-haspopup="dialog">Создать список</a>
     <a class="btn text" href="{{ anime.get_absolute_url }}">К аниме</a>
   </div>
 </form>

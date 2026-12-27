@@ -26,17 +26,8 @@
         <span class="save-status" role="status" data-save-status></span>
       </form>
       {% if request.user.pk == review.user_id %}
-        <a class="btn text compact" href="{% url 'reviews:edit' review.pk %}">Редактировать</a>
+        <a class="btn text compact" href="{% url 'reviews:edit' review.pk %}" data-load-dialog aria-haspopup="dialog">Редактировать</a>
         <button class="btn text compact" type="button" data-open-dialog="delete-review-{{ review.pk }}">Удалить</button>
-        <dialog class="modal" id="delete-review-{{ review.pk }}" aria-labelledby="delete-review-title-{{ review.pk }}">
-          <form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button></form>
-          <h2 id="delete-review-title-{{ review.pk }}">Удалить отзыв?</h2>
-          <p>Отзыв и комментарии к нему будут удалены.</p>
-          <div class="row">
-            <form method="dialog"><button class="btn secondary">Отмена</button></form>
-            <form method="post" action="{% url 'reviews:delete' review.pk %}">{% csrf_token %}<button class="btn danger">Удалить</button></form>
-          </div>
-        </dialog>
       {% endif %}
     {% else %}
       <a href="{{ login_url }}?next={{ request.path|urlencode }}%23review-{{ review.pk }}">Да ({{ review.num_likes }})</a> /
@@ -59,5 +50,16 @@
       {% endif %}
     </div>
   </details>
+  {% endif %}
+  {% if request.user.is_authenticated and request.user.pk == review.user_id %}
+    <dialog class="modal" id="delete-review-{{ review.pk }}" aria-labelledby="delete-review-title-{{ review.pk }}">
+      <form method="dialog"><button class="modal-close" aria-label="Закрыть">×</button></form>
+      <h2 id="delete-review-title-{{ review.pk }}">Удалить отзыв?</h2>
+      <p>Отзыв и комментарии к нему будут удалены.</p>
+      <div class="row">
+        <form method="post" action="{% url 'reviews:delete' review.pk %}">{% csrf_token %}<button class="btn danger">Удалить</button></form>
+        <form method="dialog"><button class="btn secondary">Отмена</button></form>
+      </div>
+    </dialog>
   {% endif %}
 </article>

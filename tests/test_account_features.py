@@ -89,6 +89,24 @@ class AccountFeatureTests(TestCase):
         self.assertIn("data-close-dialog autofocus", dialog)
         self.assertTrue(AnimeList.objects.filter(pk=owner_list.pk).exists())
 
+    def test_create_list_dialog_is_ready_on_index_and_keeps_errors(self):
+        self.client.force_login(self.owner)
+        create = reverse("collections:create")
+        page = self.client.get(reverse("collections:index"))
+        self.assertContains(page, f'href="{create}" data-open-dialog="create-list"')
+        dialog = page.content.decode().split('id="create-list"', 1)[1].split("</dialog>", 1)[0]
+        self.assertIn(f'method="post" action="{create}"', dialog)
+        self.assertIn('name="name"', dialog)
+
+        invalid = self.client.post(create, {"name": ""})
+        self.assertTrue(invalid.context["form"].has_error("name"))
+        self.assertContains(invalid, "data-active-dialog")
+        self.assertNotContains(invalid, 'id="create-list"')
+
+        response = self.client.post(create, {"name": "На вечер"})
+        created = AnimeList.objects.get(user=self.owner, name="На вечер")
+        self.assertRedirects(response, reverse("collections:detail", args=[created.pk]), fetch_redirect_response=False)
+
     def test_review_validation_and_writes_are_authorized(self):
         self.client.force_login(self.owner)
         create = reverse("reviews:create", args=[self.anime.slug])

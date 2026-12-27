@@ -3,7 +3,7 @@
 <section class="surface account-box stack account-summary">
   <header class="account-heading row spread">
     <div><h1>Мои списки</h1><p class="muted">Собирайте аниме в свои списки и делитесь ими.</p></div>
-    <a class="btn primary" href="{% url 'collections:create' %}">{% include "components/icon.html" with path="icons/add.svg" %}Создать список</a>
+    <a class="btn primary" href="{% url 'collections:create' %}" data-open-dialog="create-list" aria-haspopup="dialog">{% include "components/icon.html" with path="icons/add.svg" %}Создать список</a>
   </header>
   <div class="account-stats">
     {% include "components/account_stat.html" with label="Всего списков" value=counts.total %}
@@ -37,7 +37,7 @@
         {% endif %}
         <div class="row wrap account-collection-actions">
           <a class="btn primary compact" href="{% url 'collections:detail' list.pk %}">Открыть список</a>
-          <a class="btn secondary compact" href="{% url 'collections:edit' list.pk %}">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a>
+          <a class="btn secondary compact" href="{% url 'collections:edit' list.pk %}" data-load-dialog aria-haspopup="dialog">{% include "components/icon.html" with path="icons/create.svg" %}Редактировать</a>
           <button class="btn text compact icon-button account-collection-remove" type="button" data-open-dialog="delete-list-{{ list.pk }}" aria-label="Удалить список «{{ list.name }}»" aria-haspopup="dialog">{% include "components/icon.html" with path="icons/trash.svg" %}</button>
         </div>
         <dialog class="modal" id="delete-list-{{ list.pk }}" aria-labelledby="delete-list-title-{{ list.pk }}">
@@ -74,5 +74,13 @@
       </form>
     </dialog>
   </div>
+{% else %}
+  <dialog class="modal account-dialog" id="create-list" aria-labelledby="create-list-title">
+    <h2 id="create-list-title">Создать список</h2>
+    <form method="post" action="{% url 'collections:create' %}" class="stack">
+      {% csrf_token %}{% include "components/account_fields.html" with form=create_form %}
+      <div class="row"><button class="btn primary" type="submit">Сохранить</button><button class="btn secondary" type="button" data-close-dialog>Отмена</button></div>
+    </form>
+  </dialog>
 {% endif %}
 {% endblock %}

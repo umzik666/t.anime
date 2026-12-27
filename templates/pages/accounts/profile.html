@@ -37,7 +37,7 @@
     <h2>Данные профиля</h2>
     {{ form.non_field_errors }}
     <div class="field">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
-    <div class="field"><label for="profile-email">Электронная почта</label><input id="profile-email" class="account-email" value="{{ request.user.email }}" readonly><a class="muted" href="{% url 'accounts:email_change' %}">Изменить адрес</a></div>
+    <div class="field"><label for="profile-email">Электронная почта</label><input id="profile-email" class="account-email" value="{{ request.user.email }}" readonly><a class="muted" href="{% url 'accounts:email_change' %}" data-load-dialog aria-haspopup="dialog">Изменить адрес</a></div>
     {% for field in form %}
       {% if field.name == 'favorite_genres' %}
         <fieldset class="profile-genres"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>

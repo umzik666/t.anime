@@ -5,7 +5,7 @@
   <div class="row spread"><h1>{{ anime_list.name }}</h1><span class="badge">{% if anime_list.is_public %}Публичный список{% else %}Приватный список{% endif %}</span></div>
   {% if anime_list.description %}<p class="muted">{{ anime_list.description }}</p>{% endif %}
   <p class="muted">Автор: <a href="{% url 'accounts:public_profile' anime_list.user.username %}">@{{ anime_list.user.username }}</a> · {{ page_obj.paginator.count }} аниме</p>
-  {% if owner %}<div class="row"><a class="btn secondary" href="{% url 'collections:edit' anime_list.pk %}">Редактировать</a><button class="btn danger" type="button" data-open-dialog="delete-list">Удалить список</button></div>{% endif %}
+  {% if owner %}<div class="row"><a class="btn secondary" href="{% url 'collections:edit' anime_list.pk %}" data-load-dialog aria-haspopup="dialog">Редактировать</a><button class="btn danger" type="button" data-open-dialog="delete-list">Удалить список</button></div>{% endif %}
 </header>
 {% if page_obj %}
   <div class="anime-grid account-anime-grid">

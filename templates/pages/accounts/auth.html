@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ title }} — T.Anime{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">{% endblock %}
-{% block extra_js %}<script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'js/account.js' %}?v=3" defer></script>{% endblock %}
 {% block content %}
 {% url 'accounts:login' as login_url %}
 <div class="container auth-layout auth-{{ mode }}">

@@ -57,7 +57,8 @@ def list_context(request):
 @login_required
 @require_GET
 def index(request):
-    return account_page(request, "collections", title="Мои списки", nav="collections", **list_context(request))
+    return account_page(request, "collections", title="Мои списки", nav="collections", create_form=ListForm(auto_id="new_%s"),
+                        **list_context(request))
 
 
 @require_GET
